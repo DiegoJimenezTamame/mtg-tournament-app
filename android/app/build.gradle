@@ -8,7 +8,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode(100 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())   // the builds before this one counted to 21 elsewhere
-        versionName "1.7"
+        versionName "1.7.1"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
