@@ -17,6 +17,7 @@ import Own from '~/pages/Own';
 import Play from '~/pages/Play';
 import Played from '~/pages/Played';
 import Privacy from '~/pages/Privacy';
+import Profile from '~/pages/Profile';
 import Run from '~/pages/Run';
 import Screen from '~/pages/Screen';
 import Settings from '~/pages/Settings';
@@ -85,6 +86,7 @@ export default function App() {
           <Route path="/stores" element={<Shops />} />
           <Route path="/played" element={<Played />} />
           <Route path="/account" element={<Suspense fallback={<LoadingOuphe />}><Account /></Suspense>} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/rules" element={<Rules />} />
           <Route path="/card/:id" element={<CardPicture />} />

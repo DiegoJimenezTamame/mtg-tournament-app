@@ -67,7 +67,7 @@ export default function Settings() {
   if (params.get('page') === 'ouphe') return <Page title={t('Customize your Ouphe')} back="/settings" move="comb"><OupheSkins /></Page>;
   return (
     <Page title={t('Settings')} move="gear">
-      <Row Icon={UserRound} title={t('Ouphe account')} detail={user ? user.email : t('Optional. The same one as in Ouphe Collector')} onClick={() => navigate('/account')} />
+      <Row Icon={UserRound} title={t('Profile')} detail={user ? user.email : t('Your name and your Ouphe account')} onClick={() => navigate('/profile')} />
       <Notifications />
       <Heading>{t('Language')}</Heading>
       <Choices label={t('Language')} value={language} onChange={(next) => { saveSettings({ language: next }); window.location.reload(); }} options={Object.entries(PRINTED).map(([id, label]) => ({ id, label }))} />

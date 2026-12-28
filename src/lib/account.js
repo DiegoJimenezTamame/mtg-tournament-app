@@ -2,6 +2,7 @@
 // open on every phone of the same person, and what he played stays with him.
 // The login itself (shared/lib/cloud.js) is only loaded when somebody uses an account.
 import { useSyncExternalStore } from 'react';
+import { getSettings, saveSettings } from '@/lib/settings';
 import { call, newKey } from '~/lib/api';
 import { historyId, summary } from '~/lib/history';
 import { addOpened, allMine, allPlays, dropLocal, dropPlay, mark, markPlay, onStore, settle } from '~/lib/store';
@@ -38,6 +39,9 @@ export function startAccount() {
       if (user) {
         const fresh = user.id !== now.user?.id;
         if (fresh || user.email !== now.user.email) put({ user: { id: user.id, email: user.email, password: hasPassword(user) }, ...(fresh && { there: [], history: [] }) });
+        // The name goes with the account. What is written on this phone counts if the account has none yet.
+        if (fresh && user.user_metadata?.player_name) called(user.user_metadata.player_name);
+        else if (fresh && getSettings().playerName) setTimeout(() => saveName(getSettings().playerName).catch(() => {}), 0);
         if (fresh || event === 'TOKEN_REFRESHED') setTimeout(syncAccount, 0);   // supabase waits for this function
       } else if (event === 'SIGNED_OUT' && !leaving && now.user) {
         // Logged out from another phone. A tournament that is going on here must not disappear.
@@ -124,6 +128,15 @@ export async function openFromAccount({ code, player, title, name }) {
   if (news.gone) return null;
   return `/run/${addOpened(code, secret, news, { user: now.user.id, via: true })}`;
 }
+const called = (name) => { saveSettings({ playerName: name }); put({}); };
+export const useName = () => useSyncExternalStore(subscribe, () => getSettings().playerName || '');
+/** How somebody is called when he joins a tournament. */
+export async function saveName(name) {
+  called(name);
+  if (!now.user) return;
+  const { supabase, check } = await cloud();
+  check(await supabase.auth.updateUser({ data: { player_name: name } }));
+}
 /** Tournaments of the account that aren't on this phone yet. */
 export function elsewhere({ there }, mine, plays) {
   return there.filter((x) => (x.player ? !plays.some((p) => p.code === x.code && p.player === x.player) : !mine.some((r) => r.code === x.code)));
@@ -153,6 +166,7 @@ export async function logOut({ force = false } = {}) {
   await signOut();
   allMine().filter((r) => r.user === uid && !r.dirty).forEach((r) => dropLocal(r.id));
   allPlays().filter((p) => p.user === uid).forEach((p) => dropPlay(p.code));
+  called('');   // the next person on this phone has another name
   put({ user: null, there: [], history: [] });
 }
 /** Deletes the account for every Ouphe app. What was made on this phone goes on without it. */

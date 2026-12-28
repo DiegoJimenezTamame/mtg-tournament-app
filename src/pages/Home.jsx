@@ -73,7 +73,7 @@ function Elsewhere({ list }) {
   return list.map((x) => <div key={x.code + x.player} data-elsewhere className={busy === x.code ? 'opacity-50' : ''}><Row title={x.title} detail={[x.player ? t('You play as {0}', x.name || '?') : status[x.status] || t('Going on'), x.made && day(x.made), t('from your account')].filter(Boolean).join(' · ')} onClick={() => !busy && open(x)} /></div>);
 }
 const mineLine = (r) => `${statusText(r.state)} · ${whatName(r.state)} · ${crowdText(r.state)}${r.state.made ? ` · ${day(r.state.made)}` : ''}`;
-const Invite = ({ children }) => { const navigate = useNavigate(); return <div className="mt-6"><Row Icon={UserRound} title={t('Log in with your Ouphe account')} detail={children} onClick={() => navigate('/account')} /></div>; };
+const Invite = ({ children }) => { const navigate = useNavigate(); return <div className="mt-6"><Row Icon={UserRound} title={t('Log in with your Ouphe account')} detail={children} onClick={() => navigate('/profile')} /></div>; };
 
 function PlayHome() {
   const navigate = useNavigate();

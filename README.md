@@ -61,9 +61,12 @@ Optional, and the same login as in Ouphe Collector. With it:
 - Your places, results and decklists stay in your history, also after the tournament is gone.
 - You hand in a deck from Ouphe Collector with two taps.
 
+The person at the top of every main screen opens your **profile**: your name, your Ouphe, your results, logging in and out, a new password, and deleting the account.
+
 Without it, everything else works the same.
 
 </td>
+<td width="34%"><img src="docs/profile.webp" alt="The profile" /></td>
 <td width="34%"><img src="docs/played.webp" alt="The history of a player" /></td>
 </tr>
 </table>
@@ -239,7 +242,7 @@ Four looks and three fonts in any combination. English by default, and also Span
 ### 🔒 Privacy
 
 - The server holds only the name, deck, decklist and results that people write for a tournament.
-- An account keeps your email address, a scrambled password, which tournaments are yours and what you played, without the names of the others. Deleting it, here or in Ouphe Collector, removes everything in both apps.
+- An account keeps your name, your email address, a scrambled password, which tournaments are yours and what you played, without the names of the others. Deleting it, here or in Ouphe Collector, removes everything in both apps.
 - Your location never reaches that server. Only OpenStreetMap (for the postcode) and Wizards' locator are asked about the area, and the place you choose stays on your phone.
 - Players never see who has paid, and see the names of the others' decks only at the end, and never their decklists.
 - Everything goes when the organizer deletes the tournament. Tournaments without changes for 120 days are cleaned up too.

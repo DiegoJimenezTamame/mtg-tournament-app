@@ -18,8 +18,9 @@ export const admin = (text, values) => boss.query(text, values);
 
 // ---- accounts: only as much of Supabase as the app uses. The code in every email is 123456.
 const waiting = new Map();
+const called = new Map();   // user_metadata
 const bad = (code, status = 400) => Object.assign(new Error(code), { code, status });
-const session = (u) => ({ access_token: `x.${Buffer.from(JSON.stringify({ sub: u.id, exp: 4102444800 })).toString('base64url')}.x`, refresh_token: u.id, token_type: 'bearer', expires_in: 360000, expires_at: Math.floor(Date.now() / 1000) + 360000, user: { id: u.id, aud: 'authenticated', email: u.email, app_metadata: { providers: ['email'] }, user_metadata: {} } });
+const session = (u) => ({ access_token: `x.${Buffer.from(JSON.stringify({ sub: u.id, exp: 4102444800 })).toString('base64url')}.x`, refresh_token: u.id, token_type: 'bearer', expires_in: 360000, expires_at: Math.floor(Date.now() / 1000) + 360000, user: { id: u.id, aud: 'authenticated', email: u.email, app_metadata: { providers: ['email'] }, user_metadata: called.get(u.id) || {} } });
 const whose = (q) => { try { return JSON.parse(Buffer.from(q.headers.authorization.split('.')[1], 'base64url')).sub; } catch { return null; } };
 const find = async (email) => (await admin('select * from auth.users where email = $1', [email])).rows[0];
 async function accounts(q, path, query, b) {
@@ -32,7 +33,7 @@ async function accounts(q, path, query, b) {
     if (b.type === 'signup') await admin('insert into auth.users (email, password) values ($1, $2)', [b.email, waiting.get(b.email)]);
     return session(await find(b.email));
   }
-  if (path === 'user') { const id = whose(q); if (b.password) await admin('update auth.users set password = $1 where id = $2', [b.password, id]); return session((await admin('select * from auth.users where id = $1', [id])).rows[0]).user; }
+  if (path === 'user') { const id = whose(q); if (b.data) called.set(id, b.data); if (b.password) await admin('update auth.users set password = $1 where id = $2', [b.password, id]); return session((await admin('select * from auth.users where id = $1', [id])).rows[0]).user; }
   return {};   // logout
 }
 async function tables(q, path, query, b) {

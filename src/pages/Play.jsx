@@ -6,7 +6,7 @@ import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
 import { ouphe } from '@/lib/mascot';
-import { getSettings, saveSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings';
 import Clock from '~/components/Clock';
 import DraftTables from '~/components/DraftTables';
 import { ListNotice } from '~/components/ListNotice';
@@ -15,7 +15,7 @@ import Page, { Big, Field, Note, Row, Sure } from '~/components/Page';
 import Podium from '~/components/Podium';
 import Result from '~/components/Result';
 import Standings from '~/components/Standings';
-import { syncAccount } from '~/lib/account';
+import { saveName, syncAccount } from '~/lib/account';
 import { call } from '~/lib/api';
 import { disputed, isBye, isPod, now, records, seatOf, standings } from '~/lib/engine';
 import { canStart, startLife } from '~/lib/life';
@@ -50,7 +50,7 @@ function Join({ code, state, look, watch }) {
       else {
         await look();
         savePlay(code, { player: answer.player, name: called, title: state.name });
-        if (args.p_name) saveSettings({ playerName: name.trim() });
+        if (args.p_name && !getSettings().playerName) saveName(name.trim()).catch(() => {});   // the first time; later the profile decides
         ouphe('hop');
       }
     } catch { toast({ title: t('No connection. Try again.') }); }

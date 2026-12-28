@@ -167,7 +167,7 @@ function Editor({ code, secret, player, state, owner, title }) {
           <Finder onAdd={(name) => count(name, 1)} />
           <div className="grid grid-cols-2 gap-2 mt-2">
             <Plain className="!h-11 inline-flex items-center justify-center gap-2" onClick={() => setPasting(true)}><ClipboardPaste size={17} className="flex-shrink-0" /> <span className="truncate">{t('Paste a list')}</span></Plain>
-            <Plain aria-label={t('From Ouphe Collector')} className="!h-11 inline-flex items-center justify-center gap-2" onClick={() => (user ? setFetching(true) : navigate('/account', { state: { back: here } }))}><Layers size={17} className="flex-shrink-0" /> <span className="truncate">{t('My decks')}</span></Plain>
+            <Plain aria-label={t('From Ouphe Collector')} className="!h-11 inline-flex items-center justify-center gap-2" onClick={() => (user ? setFetching(true) : navigate('/account'))}><Layers size={17} className="flex-shrink-0" /> <span className="truncate">{t('My decks')}</span></Plain>
           </div>
         </>
       ) : (
