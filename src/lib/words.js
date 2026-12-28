@@ -68,7 +68,7 @@ export const rhythmName = (r) => ({ '': t('Later'), week: t('Every week'), two: 
 export const toField = (at) => { const d = new Date(at); return new Date(at - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 export const nextHalf = (at = Date.now()) => Math.ceil(at / 18e5) * 18e5;
 /** What an invitation says about a tournament. */
-export const inviteOf = (s) => ({ title: s.name, when: whenText(s), what: [whatName(s), structureName(s.structure), s.fee].filter(Boolean).join(' · '), notice: s.needList ? t('Decklist required') : '' });
+export const inviteOf = (s) => ({ title: s.name, host: s.host, when: whenText(s), what: [whatName(s), structureName(s.structure), s.fee].filter(Boolean).join(' · '), notice: s.needList ? t('Decklist required') : '' });
 
 export function clockText(seconds) {
   const s = Math.abs(seconds < 0 ? Math.ceil(seconds) : Math.floor(seconds));

@@ -194,6 +194,12 @@ export function takeIn(given, t, code, now) {
   if (t.status === 'done' || t.agreed) t.players.forEach((p) => find(p.name));
   if (added.length) league = { ...league, players: [...league.players, ...added] };
   Object.entries(t.agreed || {}).forEach(([id, a]) => { const p = t.players.find((x) => x.id === id); if (p) league = answer(league, find(p.name), a.yes, a.by, a.at); });
+  // The pictures people show in their latest event.
+  if (t.faces) {
+    const when = t.when || t.made || 0;
+    const shown = new Map(t.players.map((p) => [names.get(plain(p.name)), t.faces[p.id] || '']));
+    if (league.players.some((p) => shown.has(p.id) && when >= (p.faceAt || 0) && (p.face || '') !== shown.get(p.id))) league = { ...league, players: league.players.map((p) => (shown.has(p.id) && when >= (p.faceAt || 0) && (p.face || '') !== shown.get(p.id) ? { ...p, face: shown.get(p.id), faceAt: when, at: now } : p)) };
+  }
   const yes = (id) => agrees(league.players.find((p) => p.id === id));
   const next = eventOf(t, code, find, yes);
   const old = league.events.find((e) => e.id === t.eid);
@@ -279,6 +285,7 @@ export function table(league) {
   list.forEach((r, i) => { r.place = i && order(list[i - 1], r) === 0 ? list[i - 1].place : i + 1; });
   return list;
 }
+export const facesOf = (league) => { const all = new Map(league.players.map((p) => [p.id, p.face || ''])); return (id) => all.get(id) || league.players.find((p) => p.face && real(league, p.id) === id)?.face || ''; };
 export const champion = (league) => { const last = done(league).filter((e) => e.final).pop(); const row = last?.rows.find((r) => r.place === 1); return row ? { id: real(league, row.p), name: nameOf(league)(real(league, row.p)) } : null; };
 
 /** Everything about one player. Without his yes only what stands in the table. */

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { t } from '@/lib/i18n';
@@ -6,6 +6,9 @@ import CollectorPlay from '@/pages/Play';
 import CollectorRules from '@/pages/Rules';
 import Main from '~/components/Main';
 import Page from '~/components/Page';
+import { useArt } from '~/lib/account';
+import { faceOf, useFace } from '~/lib/faces';
+import { dressLife } from '~/lib/life';
 
 const PAPERS = [[t('Comprehensive rules'), t('Everything about the game itself'), 'https://magic.wizards.com/en/rules'], [t('Tournament rules and penalties'), t('Tournament rules, infractions and their penalties, for judges'), 'https://wpn.wizards.com/en/rules-documents']];
 
@@ -20,7 +23,12 @@ export const Rules = () => (
   </Main>
 );
 /** The Collector's life counter: here it is set up, and /play/table is the game. */
-export const Life = () => <Main title={t('Life counter')} move="star" bare lifted><CollectorPlay /></Main>;
+/** My picture is on my seat from the start; when it has to be fetched first, the page begins again with it. */
+function Dressed() { useState(dressLife); return <CollectorPlay />; }
+export function Life() {
+  const src = useFace(faceOf(useArt()));
+  return <Main title={t('Life counter')} move="star" bare lifted><Dressed key={src ? 'with' : 'without'} /></Main>;
+}
 
 export function CardPicture() {
   const { id } = useParams();

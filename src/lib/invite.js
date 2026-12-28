@@ -1,6 +1,7 @@
 // The picture that is sent with an invitation: the Ouphe, the name, when it is, the QR code and the letters.
 import qrcode from 'qrcode-generator';
 import { oupheSkin } from '@/lib/oupheSkins';
+import { loadFace } from '~/lib/faces';
 
 const W = 1080;
 const H = 1440;
@@ -28,9 +29,9 @@ function fit(g, text, font, size, width, most) {
 }
 
 /** A PNG as bytes. { title, when, what, call: "Scan to join", codeLabel, code, link, app } */
-export async function invitation({ title, when, what, call, codeLabel, code, link, app }) {
+export async function invitation({ title, host, when, what, call, codeLabel, code, link, app }) {
   await Promise.all([document.fonts?.load('700 60px Cinzel'), document.fonts?.load('600 40px Inter'), document.fonts?.load('500 40px Inter')].map((p) => p?.catch?.(() => {})));
-  const ouphe = await load(`${oupheSkin().path}/full.png`);
+  const [ouphe, logo] = await Promise.all([load(`${oupheSkin().path}/full.png`), loadFace(host?.face)]);
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -41,9 +42,16 @@ export async function invitation({ title, when, what, call, codeLabel, code, lin
   g.fillStyle = TEAL; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 540); g.lineTo(0, 610); g.fill();
   if (ouphe) { const w = 330; g.drawImage(ouphe, W - w - 36, 44, w, (w * ouphe.height) / ouphe.width); }
   g.textBaseline = 'alphabetic';
-  g.fillStyle = CREAM; g.globalAlpha = 0.85; g.font = text(34, 600); g.fillText(app, 64, 100); g.globalAlpha = 1;
-  const name = fit(g, title, heading, 84, W - 64 - 400, 4);
-  let y = 100 + name.size + 28;
+  // Who invites, with the logo; the name of the app goes to the foot then.
+  const shown = Boolean(host?.name || logo);
+  let top = 100;
+  if (shown) {
+    if (logo) { g.save(); g.beginPath(); g.arc(119, 105, 55, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); const k = 110 / Math.min(logo.width, logo.height); g.drawImage(logo, 119 - (logo.width * k) / 2, 105 - (logo.height * k) / 2, logo.width * k, logo.height * k); g.restore(); }
+    g.fillStyle = CREAM; const h = fit(g, host.name || app, (s) => text(s, 600), 38, W - 64 - 400 - (logo ? 130 : 0), 1); g.fillText(h.rows[0], logo ? 194 : 64, 118);
+    top = logo ? 150 : 110;
+  } else { g.fillStyle = CREAM; g.globalAlpha = 0.85; g.font = text(34, 600); g.fillText(app, 64, 100); g.globalAlpha = 1; }
+  const name = fit(g, title, heading, shown ? 76 : 84, W - 64 - 400, shown ? 3 : 4);
+  let y = top + name.size + 24;
   for (const row of name.rows) { g.fillText(row, 64, y); y += name.size * 1.12; }
   y = Math.max(y + 6, 420);
   if (when) { const d = fit(g, when, (s) => text(s, 600), 42, W - 128, 1); g.fillStyle = CREAM; g.fillText(d.rows[0], 64, y); y += 54; }
@@ -64,6 +72,7 @@ export async function invitation({ title, when, what, call, codeLabel, code, lin
   bottom += 118;
   g.fillStyle = GOLD; g.font = heading(104); g.fillText([...code].join(' '), W / 2, bottom);
   g.fillStyle = CREAM; g.globalAlpha = 0.7; const c2 = fit(g, codeLabel, text, 30, W - 128, 1); g.fillText(c2.rows[0], W / 2, bottom + 50); g.globalAlpha = 1;
+  if (shown) { g.globalAlpha = 0.6; g.font = text(28, 600); g.fillText(app, W / 2, H - 44); g.globalAlpha = 1; }
   const blob = await new Promise((done) => { canvas.toBlob(done, 'image/png'); });
   return new Uint8Array(await blob.arrayBuffer());
 }

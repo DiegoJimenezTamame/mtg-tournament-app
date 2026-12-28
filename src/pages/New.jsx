@@ -5,6 +5,7 @@ import Stepper, { Choices } from '@/components/play/Stepper';
 import { t } from '@/lib/i18n';
 import { getSettings, saveSettings } from '@/lib/settings';
 import Page, { Big, Field, Toggle } from '~/components/Page';
+import HostToggle, { hostNow } from '~/components/HostToggle';
 import Kind from '~/components/Kind';
 import { newId, STRUCTURES } from '~/lib/engine';
 import { isLeague, nextDate, table, upcoming } from '~/lib/league';
@@ -58,14 +59,15 @@ export default function New() {
   const [value, setValue] = useState(() => { const last = getSettings().tournament; return { ...DEFAULTS, ...last, ...(last && { kind: kindOf(last) }), ...(league && fromLeague(league.state, final)) }; });
   // The date from the calendar of the league: the one that was tapped, or the next.
   const plan = league && !final ? upcoming(league.state, Date.now()).find((p) => p.id === params.get('plan')) || nextDate(league.state, Date.now()) : null;
+  const [host, setHost] = useState(hostNow);
   const [when, setWhen] = useState(() => toField(plan?.at || nextHalf()));
   const set = (changes) => setValue((old) => ({ ...old, ...changes }));
   const setStructure = (structure) => set({ structure, cut: structure === 'cut' ? 8 : 0 });
   const create = () => {
-    const { players = [], final: _, seeded, when: __, ...plainValue } = value;
+    const { players = [], final: _, seeded, when: __, host: ___, ...plainValue } = value;
     if (!final) saveSettings({ tournament: plainValue });
     const made = Date.now();
-    navigate(`/run/${createTournament({ ...plainValue, ...(league && { league: tagOf(league), eid: newEid(), final, ...(plan && { plan: plan.id }) }), ...(seeded && { seeded }), needList: Boolean(value.needList && !value.alone), fee: value.fee.trim(), name: name.trim() || (league ? usual : '') || `${value.kind === 'giant' ? kindName('giant') : whatName(value)}, ${day(Date.parse(when) || made)}`, made, when: Date.parse(when) || null, status: 'signup', players, played: [] })}`, { replace: true });
+    navigate(`/run/${createTournament({ ...plainValue, ...(league && { league: tagOf(league), eid: newEid(), final, ...(plan && { plan: plan.id }) }), ...(seeded && { seeded }), needList: Boolean(value.needList && !value.alone), fee: value.fee.trim(), name: name.trim() || (league ? usual : '') || `${value.kind === 'giant' ? kindName('giant') : whatName(value)}, ${day(Date.parse(when) || made)}`, made, when: Date.parse(when) || null, ...(host && { host }), status: 'signup', players, played: [] })}`, { replace: true });
   };
   const count = league ? league.state.events.filter((e) => !e.final).length + 1 : 0;
   const usual = league && (final ? `${league.state.name}: ${t('Final')}` : `${league.state.name} #${count}`);
@@ -88,6 +90,7 @@ export default function New() {
         </>
       )}
       <Rules value={value} set={set} />
+      <HostToggle value={host} set={setHost} />
       <Heading>{t('Sign-up')}</Heading>
       <Toggle label={t('Players can join with their phone')} hint={t('They scan a code, see their table and report results. Without it, everything stays on this phone.')} checked={!value.alone} onChange={(on) => set({ alone: !on })} />
       {!value.alone && <div className="mt-2"><Toggle label={t('Decklist required')} hint={t('Said next to the code. Players write their list on their phone, and only you can read it.')} checked={Boolean(value.needList)} onChange={(needList) => set({ needList })} /></div>}

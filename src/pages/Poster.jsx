@@ -7,6 +7,7 @@ import { Choices } from '@/components/play/Stepper';
 import { useToast } from '@/components/ui/use-toast';
 import { onPhone, share } from '@/lib/device';
 import { t } from '@/lib/i18n';
+import Face from '~/components/Face';
 import Page, { Big, Note, Second } from '~/components/Page';
 import { champion, isLeague } from '~/lib/league';
 import { bestOf, crowd, drawPoster, photosOf, printPoster, readPhoto, savePhoto } from '~/lib/poster';
@@ -35,7 +36,7 @@ export default function Poster() {
       stats: (p) => [[t('Record'), wld(p)], [t('Won'), percent(p.mw)], [t('Events'), String(p.events)], ...(p.open && p.streak > 1 ? [[t('Streak'), String(p.streak)]] : p.firsts ? [[t('1st'), String(p.firsts)]] : [])],
       crowd: [[t('Events'), n.events], [t('Players'), n.players], [t('Matches'), n.matches]], made: `Ouphe Tournaments · ${day(Date.now())}`,
     };
-    drawPoster(people, photos, words).then((c) => { if (!here) return; canvas.current = c; setUrl(c.toDataURL('image/jpeg', 0.85)); }, (e) => { console.error(e); toast({ title: t('That did not work. Look again.') }); });
+    drawPoster(people, photos, words, league.host).then((c) => { if (!here) return; canvas.current = c; setUrl(c.toDataURL('image/jpeg', 0.85)); }, (e) => { console.error(e); toast({ title: t('That did not work. Look again.') }); });
     return () => { here = false; };
   }, [people, photos, league, toast]);
   if (!league) return <Navigate to="/" replace />;
@@ -66,7 +67,7 @@ export default function Poster() {
           {people.map((p) => (
             <div key={p.id} data-photo={p.name} className="flex items-center gap-3 min-h-[64px] py-2 border-b border-border/60 last:border-b-0">
               <b className="w-6 text-center text-base">{p.place}</b>
-              <span className="w-12 h-12 rounded-full bg-secondary overflow-hidden grid place-items-center flex-shrink-0 text-lg font-bold">{photos[p.id] ? <img src={photos[p.id]} alt="" className="w-full h-full object-cover" /> : [...p.name][0]?.toUpperCase()}</span>
+              <span className="w-12 h-12 rounded-full bg-secondary overflow-hidden grid place-items-center flex-shrink-0 text-lg font-bold">{photos[p.id] ? <img src={photos[p.id]} alt="" className="w-full h-full object-cover" /> : <Face face={p.face} name={p.name} className="w-12 h-12 text-lg" />}</span>
               <span className="flex-1 min-w-0"><span className="block text-[15px] font-medium truncate">{p.name}</span>{!p.open && <span className="block text-xs text-muted-foreground">{t('Only place, points and record')}</span>}</span>
               {photos[p.id] && <button aria-label={t('Remove the picture')} onClick={() => setPhotos(savePhoto(league.lid, p.id, null))} className={`${icon} !w-9 text-muted-foreground`}><X size={18} /></button>}
               <label className={`${icon} focus-within:ring-2 focus-within:ring-action`}><Camera size={19} className="text-action" /><input type="file" accept="image/*" capture="environment" aria-label={t('Photograph {0}', p.name)} onChange={take(p.id)} className="absolute inset-0 opacity-0 w-full h-full cursor-pointer" /></label>

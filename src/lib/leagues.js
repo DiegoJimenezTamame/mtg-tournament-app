@@ -13,9 +13,9 @@ export const tagOf = (r) => ({ lid: r.state.lid, name: r.state.name, code: r.cod
 export const newEid = () => newId() + newId();
 /** The next season: the same people and rules, new dates, and everybody is asked again. */
 export function nextSeason(r, name) {
-  const { format, best, finalists, points, period, players, private: closed } = r.state;
+  const { format, best, finalists, points, period, players, host, private: closed } = r.state;
   update(r.id, (s) => setLeague(s, { status: 'league-end' }));
-  const id = newLeague({ name, format, best, finalists, points, period, private: closed, ...nextPeriod(r.state), before: r.code });
+  const id = newLeague({ name, host, format, best, finalists, points, period, private: closed, ...nextPeriod(r.state), before: r.code });
   update(id, (s) => ({ ...s, known: players.map((p) => p.name).sort((a, b) => a.localeCompare(b)) }));
   return id;
 }

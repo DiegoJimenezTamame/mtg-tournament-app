@@ -1,10 +1,13 @@
 import React, { useMemo } from 'react';
 import { t } from '@/lib/i18n';
+import Face from '~/components/Face';
 import { isPods, standings } from '~/lib/engine';
+import { faceIn } from '~/lib/faces';
 import { percent, recordText } from '~/lib/words';
 
 /** Everything that decides the order, as a table. Place and name stay where they are when the rest is moved sideways. */
 export default function Standings({ state, me }) {
+  const face = faceIn(state);
   const list = useMemo(() => standings(state), [state]);
   const pods = isPods(state);
   const byes = list.some((r) => r.byes);
@@ -35,7 +38,8 @@ export default function Standings({ state, me }) {
                   <th scope="row" className={`sticky left-0 z-10 bg-background pr-2 h-12 py-1.5 text-left font-medium ${line}`}>
                     <span className={`flex items-center gap-2 ${away ? 'opacity-60' : ''}`}>
                       <span className="w-7 text-center text-base font-bold flex-shrink-0">{r.place}</span>
-                      <span className="min-w-0 max-w-[34vw] sm:max-w-xs"><span className="block text-[15px] truncate">{r.player.name}</span>{small && <span className="block text-[11px] font-normal text-muted-foreground truncate">{small}</span>}</span>
+                      <Face face={face(r.id)} name={r.player.name} className="w-8 h-8 text-sm" />
+                      <span className="min-w-0 max-w-[30vw] sm:max-w-xs"><span className="block text-[15px] truncate">{r.player.name}</span>{small && <span className="block text-[11px] font-normal text-muted-foreground truncate">{small}</span>}</span>
                     </span>
                   </th>
                   {columns.map(([title, value]) => <td key={title} className={`px-2.5 text-right ${line} ${away ? 'opacity-60' : ''}`}>{value(r)}</td>)}

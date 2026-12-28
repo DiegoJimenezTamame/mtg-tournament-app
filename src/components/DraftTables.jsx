@@ -1,5 +1,7 @@
 import React from 'react';
 import { t } from '@/lib/i18n';
+import Face from '~/components/Face';
+import { faceIn } from '~/lib/faces';
 import { nameIn } from '~/lib/words';
 
 /**
@@ -19,6 +21,7 @@ function placeOf(i, n, lying) {
 /** The tables of a draft from above. Seats go clockwise, like the first pack. */
 export default function DraftTables({ state, me, chosen, onSeat, only, width = 'min(92vw, 23rem)', height, big = false }) {
   const name = nameIn(state);
+  const face = faceIn(state);
   const Seat = onSeat ? 'button' : 'div';
   return (
     <div className="flex flex-wrap justify-center gap-x-8 gap-y-6">
@@ -36,7 +39,7 @@ export default function DraftTables({ state, me, chosen, onSeat, only, width = '
               const lit = id === me || id === chosen;
               return (
                 <Seat key={id} data-seat={`${table + 1}-${i + 1}`} aria-pressed={onSeat ? id === chosen : undefined} onClick={onSeat && (() => onSeat(id))} className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center leading-tight ${big ? 'w-36 text-lg' : 'w-[104px] text-xs'}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
-                  <span className={`rounded-lg grid place-items-center font-bold ${big ? 'w-11 h-11 text-xl' : 'w-9 h-9 text-sm'} ${lit ? 'bg-action text-action-on' : 'bg-pick text-foreground'}`}>{i + 1}</span>
+                  <span className="relative"><Face face={face(id)} name={name(id)} className={`${big ? 'w-14 h-14 text-2xl' : 'w-10 h-10 text-base'} ${lit ? 'ring-[3px] ring-action' : ''}`} /><b className={`absolute -left-2 -top-1 rounded-md grid place-items-center ${big ? 'w-8 h-8 text-lg' : 'w-[22px] h-[22px] text-xs'} ${lit ? 'bg-action text-action-on' : 'bg-pick text-foreground'}`}>{i + 1}</b></span>
                   <span className={`mt-1 max-w-full line-clamp-2 break-words text-center ${lit ? 'text-action font-bold' : 'font-medium'}`}>{name(id)}</span>
                 </Seat>
               );

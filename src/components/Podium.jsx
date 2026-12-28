@@ -4,7 +4,9 @@ import OuphePicture from '@/components/mtg/OuphePicture';
 import { t } from '@/lib/i18n';
 import { still } from '@/lib/mascot';
 import { outfitOf, useOutfit } from '@/lib/wardrobe';
+import Face from '~/components/Face';
 import { standings } from '~/lib/engine';
+import { faceIn } from '~/lib/faces';
 
 const celebrated = new Set();
 const COLORS = ['#E3A93B', '#6FD3C2', '#F4702C', '#F0E6CF', '#6B5786'];
@@ -41,6 +43,7 @@ export default function Podium({ state, id }) {
         {best.map((r, i) => (
           <div key={r.id} className={`flex-1 min-w-0 max-w-[9.5rem] text-center ${STEPS[i][0]}`}>
             {i === 0 && <Crowned className="w-28 mx-auto" />}
+            <Face face={faceIn(state)(r.id)} name={r.player.name} className={i === 0 ? 'w-16 h-16 text-2xl mt-1 ring-4 ring-action' : 'w-12 h-12 text-lg'} />
             <p className={`leading-tight mb-2 mt-1 line-clamp-2 break-words ${i === 0 ? 'text-lg font-bold' : 'text-[15px] font-medium'}`}>{r.player.name}</p>
             <div className={`rounded-t-xl grid place-items-center title ${STEPS[i][1]} ${STEPS[i][2]}`}>{i + 1}</div>
           </div>

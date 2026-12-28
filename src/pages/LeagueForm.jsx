@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Heading } from '@/components/mtg/BottomSheet';
 import Stepper, { Choices } from '@/components/play/Stepper';
 import { t } from '@/lib/i18n';
+import HostToggle, { hostNow } from '~/components/HostToggle';
 import { plannedDates, Rhythm, usualRhythm } from '~/components/LeagueCalendar';
 import Page, { Big, Field, field, Note, Toggle } from '~/components/Page';
 import { periodFor, PERIODS, POINTS } from '~/lib/league';
@@ -40,6 +41,7 @@ export function LeagueRules({ value, set, locked = false }) {
       <Note className="mt-2">{t('With a limit, only the best results of each player count. Missing an evening hurts less.')}</Note>
       <Heading>{t('Final')}</Heading>
       <Choices label={t('Final')} value={value.finalists} onChange={(finalists) => set({ finalists })} options={[0, 2, 4, 8, 16].map((n) => ({ id: n, label: n ? t('Top {0}', n) : t('None') }))} />
+      <HostToggle value={value.host} set={(host) => set({ host })} />
       <Heading>{t('Statistics')}</Heading>
       <Toggle label={t('Keep the statistics private')} hint={locked ? t('Players agreed to private statistics, so this can\'t be opened up any more.') : t('Only organizers see best players, decks and cards. Everybody still sees the table.')} checked={Boolean(value.private)} onChange={(on) => { if (on || !locked) set({ private: on }); }} />
       <Note className="mt-2">{t('Players are asked when they join. Only the data of those who agree is used.')}</Note>
@@ -50,7 +52,7 @@ export function LeagueRules({ value, set, locked = false }) {
 export default function LeagueForm() {
   const navigate = useNavigate();
   const [name, setName] = useState('');
-  const [value, setValue] = useState(() => ({ format: '', best: 0, finalists: 8, private: false, points: { ...POINTS }, period: 'quarter', ...periodFor('quarter', Date.now()) }));
+  const [value, setValue] = useState(() => ({ format: '', best: 0, finalists: 8, private: false, host: hostNow(), points: { ...POINTS }, period: 'quarter', ...periodFor('quarter', Date.now()) }));
   const [rhythm, setRhythm] = useState(() => usualRhythm(true));
   const set = (changes) => setValue((old) => ({ ...old, ...changes }));
   const usual = [value.format ? t('{0} league', formatName(value.format)) : t('League'), value.from && spanText(value, true)].filter(Boolean).join(' · ');

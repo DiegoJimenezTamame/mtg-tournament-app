@@ -6,12 +6,13 @@ import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import { t } from '@/lib/i18n';
 import { ConsentRow } from '~/components/Consent';
 import NewsOffer from '~/components/NewsOffer';
+import Face, { Host } from '~/components/Face';
 import LeagueCalendar from '~/components/LeagueCalendar';
 import LeagueStats, { ListSheet, Placed, PlayerSheet, Table } from '~/components/LeagueStats';
 import ShareSheet from '~/components/ShareSheet';
 import Page, { Big, Field, field, Note, Row, Second, Sure } from '~/components/Page';
 import { leagueLink, ownerLink } from '~/lib/api';
-import { agrees, answer, champion, dropEvent, ended, isLeague, isOver, joinPlayers, listOf, nextPeriod, nextUp, partPlayers, plain, rate, real, renamePlayer, setLeague, table, worth } from '~/lib/league';
+import { agrees, answer, champion, dropEvent, ended, facesOf, isLeague, isOver, joinPlayers, listOf, nextPeriod, nextUp, partPlayers, plain, rate, real, renamePlayer, setLeague, table, worth } from '~/lib/league';
 import { newEid, nextSeason, refresh, tagOf } from '~/lib/leagues';
 import { useLive } from '~/lib/live';
 import { dropPhotos } from '~/lib/poster';
@@ -30,10 +31,10 @@ function Ranks({ league, me, onPlayer }) {
   const events = league.events.filter((e) => e.done && !e.final).reverse();
   return (
     <>
-      {winner && <div data-champion className="mb-4 p-4 rounded-2xl bg-pick flex items-center gap-3"><Crown size={26} className="text-action" /><span><span className="block text-xs">{t('Champion of the league')}</span><b className="title !text-[1.35rem]">{winner.name}</b></span></div>}
+      {winner && <div data-champion className="mb-4 p-4 rounded-2xl bg-pick flex items-center gap-3"><Crown size={26} className="text-action" /><Face face={facesOf(league)(winner.id)} name={winner.name} className="w-14 h-14 text-2xl ring-4 ring-action" /><span><span className="block text-xs">{t('Champion of the league')}</span><b className="title !text-[1.35rem]">{winner.name}</b></span></div>}
       <Table
         label={t('Standings')} first={<><span className="inline-block w-7 mr-2 text-center">#</span>{t('Player')}</>} rows={rows} onRow={(r) => onPlayer(r.id)} mark={(r) => r.id === me}
-        name={(r) => <Placed place={r.place} name={r.name} small={cut && r.place <= cut && !winner ? t('In the final') : ''} />}
+        name={(r) => <Placed place={r.place} name={r.name} face={facesOf(league)(r.id)} small={cut && r.place <= cut && !winner ? t('In the final') : ''} />}
         columns={[[t('Points'), (r) => <b className="text-base">{r.points}</b>], [t('Events'), (r) => r.events], [t('Record'), wld], [t('Won'), (r) => share(rate(r))], [t('1st'), (r) => r.firsts || '–'], ['OMW', (r) => share(r.omw)],
           ...events.map((e, i) => [`${day(e.at).replace(/,? ?\d{4}.*$/, '')}${' '.repeat(i)}`, (r) => { const x = r.rows.find((y) => y.event.id === e.id); return x ? <span className={r.counted.has(e.id) ? '' : 'opacity-50 line-through'}>{x.points}</span> : '–'; }])]}
       />
@@ -58,7 +59,7 @@ function EventSheet({ league, event, onPlayer, onOpen, onRemove, onClose }) {
           const had = listOf(league, r.p, event.id);
           return (
             <div key={r.p} className="flex items-center gap-3 min-h-[52px] py-1.5 border-b border-border/60 last:border-b-0">
-              <b className="w-7 text-center text-base">{r.place}</b>
+              <b className="w-7 text-center text-base">{r.place}</b><Face face={facesOf(league)(real(league, r.p))} name={names.get(real(league, r.p))} className="w-8 h-8 text-sm" />
               <button onClick={() => onPlayer(real(league, r.p))} className="flex-1 min-w-0 min-h-[40px] text-left"><span className="block text-[15px] font-medium truncate">{names.get(real(league, r.p))}</span>{r.deck && <span className="block text-xs text-muted-foreground truncate">{r.deck}</span>}</button>
               {had && <Plain className="!h-9 !text-xs" onClick={() => setList({ title: r.deck || event.name, line: names.get(real(league, r.p)), list: had })}>{t('Decklist')}</Plain>}
               <span className="text-right text-sm tabular-nums"><b className="block">{wld({ ...r, w: r.w + r.b })}</b>{!event.final && <span className="text-xs text-muted-foreground">{pointsText(worth(league.points, r))}</span>}</span>
@@ -139,7 +140,7 @@ function OwnMore({ record }) {
   const free = runs.filter((r) => !r.state.league && r.state.players.length && !r.lost);
   const over = isOver(league);
   const locked = league.private && league.players.some(agrees);
-  const save = () => { const { name, format, best, finalists, points, period, from, to, private: closed } = value; update(id, (s) => setLeague(s, { name: name.trim() || s.name, format, best, finalists, points, period, from, to, private: closed })); close(); };
+  const save = () => { const { name, host, format, best, finalists, points, period, from, to, private: closed } = value; update(id, (s) => setLeague(s, { name: name.trim() || s.name, host: host || null, format, best, finalists, points, period, from, to, private: closed })); close(); };
   const next = nextPeriod(league);
   const usual = next.from ? `${league.name.split(' · ')[0]} · ${spanText({ ...next, period: league.period }, true)}` : `${league.name} 2`;
   return (
@@ -158,7 +159,7 @@ function OwnMore({ record }) {
       <Row Icon={Repeat} title={t('Start the next season')} detail={t('The same people and rules, and a new table')} onClick={() => { setTitle(usual); setSheet('next'); }} />
       <Row Icon={over ? FlagOff : Trophy} title={over ? t('Open it again') : t('End the league')} detail={over ? undefined : t('With the table as it is')} right={<span />} onClick={() => update(id, (s) => setLeague(s, { status: over ? 'league' : 'league-end' }))} />
       <Row Icon={Trash2} bad title={t('Delete')} onClick={() => setSheet('delete')} />
-      {sheet === 'share' && <ShareSheet kind="league" title={league.name} when={spanText(league)} what={league.format ? formatName(league.format) : ''} code={code} link={leagueLink(code)} onClose={close} />}
+      {sheet === 'share' && <ShareSheet kind="league" host={league.host} title={league.name} when={spanText(league)} what={league.format ? formatName(league.format) : ''} code={code} link={leagueLink(code)} onClose={close} />}
       {sheet === 'owner' && <LinkSheet title={t('Second organizer')} text={t('Whoever opens this link can change everything, even delete it. Only show it to someone you trust.')} link={ownerLink(code, key)} onClose={close} />}
       {sheet === 'edit' && <BottomSheet title={t('Change the league')} tall onClose={close} footer={<Primary className="w-full !h-12" onClick={save}>{t('Save')}</Primary>}><Field label={t('Name')} value={value.name} onChange={(e) => setValue({ ...value, name: e.target.value })} maxLength={60} /><LeagueRules value={value} set={(c) => setValue((old) => ({ ...old, ...c }))} locked={locked} /></BottomSheet>}
       {sheet === 'add' && <BottomSheet title={t('Add a tournament you already ran')} tall onClose={close}>{free.map((r) => <Row key={r.id} title={r.state.name} detail={[r.state.made && day(r.state.made), playersText(r.state.players.length)].filter(Boolean).join(' · ')} right={<Plus size={18} className="text-action" />} onClick={() => { update(r.id, (s) => ({ ...s, eid: newEid(), league: tagOf(record), edit: (s.edit || 0) + 1 })); close(); }} />)}<Note className="mt-3">{t('Its players haven\'t been asked, so nothing of them goes into the statistics until they agree.')}</Note></BottomSheet>}
@@ -226,14 +227,15 @@ export default function League() {
   const next = nextUp(league, Date.now());
   return (
     <Page title={league.name} line={lineOf(league)} move={MOVES[tab]} offline={offline ? t('No connection. This is how it was a moment ago.') : false} tabs={tabsOf(false, !league.private)} tab={tab} onTab={(x) => setParams(x === 'table' ? {} : { tab: x }, { replace: true })}>
+      {tab === 'table' && <Host host={league.host} className="mb-4" />}
       {tab === 'table' && follow?.as && league.plan?.length > 0 && <NewsOffer league />}
       {tab === 'table' && next && <p data-next className="mb-4 text-sm flex items-center gap-2"><CalendarRange size={17} className="text-action flex-shrink-0" /> {t('Next: {0}', atText(next.at))}</p>}
-      {tab === 'table' && row && <button onClick={() => setPlayer(me)} data-me className="w-full mb-4 p-4 rounded-2xl bg-secondary flex items-center gap-4 text-left"><b className="title !text-[1.7rem]">{row.place}</b><span className="flex-1"><span className="block text-[15px] font-medium">{row.name}</span><span className="block text-xs text-muted-foreground">{pointsText(row.points)} · {eventsText(row.events)} · {wld(row)}</span></span></button>}
+      {tab === 'table' && row && <button onClick={() => setPlayer(me)} data-me className="w-full mb-4 p-4 rounded-2xl bg-secondary flex items-center gap-4 text-left"><b className="title !text-[1.7rem]">{row.place}</b><Face face={facesOf(league)(me)} name={row.name} className="w-11 h-11 text-lg" /><span className="flex-1"><span className="block text-[15px] font-medium">{row.name}</span><span className="block text-xs text-muted-foreground">{pointsText(row.points)} · {eventsText(row.events)} · {wld(row)}</span></span></button>}
       {tab === 'table' && <Ranks league={league} me={me} onPlayer={setPlayer} />}
       {tab === 'events' && <Events league={league} onPlayer={setPlayer} />}
       {tab === 'stats' && !league.private && <LeagueStats league={league} onPlayer={setPlayer} />}
       {tab === 'table' && <div className="mt-6">{mine && <ConsentRow code={mine.code} league={league} />}<Row Icon={Share2} title={t('Share the league')} onClick={() => setSharing(true)} /></div>}
-      {sharing && <ShareSheet kind="league" title={league.name} when={spanText(league)} what={league.format ? formatName(league.format) : ''} code={code} link={leagueLink(code)} onClose={() => setSharing(false)} />}
+      {sharing && <ShareSheet kind="league" host={league.host} title={league.name} when={spanText(league)} what={league.format ? formatName(league.format) : ''} code={code} link={leagueLink(code)} onClose={() => setSharing(false)} />}
       {player && <PlayerSheet key={player} league={league} id={player} onClose={() => setPlayer('')} />}
     </Page>
   );

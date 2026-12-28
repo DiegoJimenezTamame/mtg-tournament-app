@@ -48,7 +48,7 @@ export default function Profile() {
           {user ? <p data-email className="text-sm text-muted-foreground break-all">{user.email}</p> : <p className="text-sm text-muted-foreground">{t('Not logged in')}</p>}
         </div>
       </div>
-      {art && <p className="mt-3 text-xs text-muted-foreground">{art.card}{t(', art by {0}', art.artist)}</p>}
+      {art?.card && <p className="mt-3 text-xs text-muted-foreground">{art.card}{t(', art by {0}', art.artist)}</p>}
       {!user && (
         <section data-login className="mt-5 p-4 rounded-2xl bg-secondary">
           <p className="text-sm">{t('With an Ouphe account your tournaments open on every phone, and what you play stays with you. It is the same one as in Ouphe Collector.')}</p>
@@ -70,7 +70,7 @@ export default function Profile() {
           <Row Icon={Trash2} bad title={t('Delete Account')} onClick={() => setSheet('delete')} />
         </>
       )}
-      {sheet === 'art' && <AvatarSheet art={art} onClose={close} onSave={(next) => { saveArt(next).catch(() => toast({ title: t('No connection. Your picture is saved on this phone.') })); close(); }} />}
+      {sheet === 'art' && <AvatarSheet art={art} onClose={close} onSave={async (next) => { if (next?.data) { await saveArt(next); close(); return; } saveArt(next).catch(() => toast({ title: t('No connection. Your picture is saved on this phone.') })); close(); }} />}
       {sheet === 'name' && <BottomSheet title={t('Your name')} onClose={close}><form onSubmit={keep} className="grid gap-4"><Field label={t('Your name')} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={40} autoComplete="name" autoCapitalize="words" autoFocus hint={t('It is filled in when you join a tournament.')} /><Primary type="submit" className="!h-[52px] !text-base">{t('Save')}</Primary></form></BottomSheet>}
       <Suspense fallback={null}>
         {user && sheet === 'password' && <BottomSheet title={t('Change Password')} onClose={close}><Change user={user} onDone={() => { close(); toast({ title: t('Password changed'), description: t('Other devices have been logged out') }); }} /></BottomSheet>}

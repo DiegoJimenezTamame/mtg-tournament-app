@@ -106,7 +106,7 @@ export async function adopt(code, key) {
 }
 
 // The answers about statistics are the server's: they come back with every look, but are never sent.
-const outgoing = (state) => { const { agreed, ...rest } = pack(state); return rest; };
+const outgoing = (state) => { const { agreed, faces, hiddenFaces, ...rest } = pack(state); return rest; };
 const incoming = (answer) => (answer.state ? { ...answer, state: unpack(answer.state) } : answer);
 
 const busy = new Map();
@@ -150,7 +150,7 @@ async function exchange(id) {
     r = getRecord(id);
     if (!r) return;
     if (answer.gone) { put(id, { lost: true, dirty: false }); return; }
-    if (answer.conflict) { const joined = { ...(isLeague(r.state) ? mergeLeague : merge)(r.state, answer.state), phones: answer.state.phones, lists: answer.state.lists, ...(answer.state.agreed && { agreed: answer.state.agreed }) }; hear(id, r.state, joined); put(id, { state: joined, version: answer.version, mark: answer.mark }); continue; }
+    if (answer.conflict) { const joined = { ...(isLeague(r.state) ? mergeLeague : merge)(r.state, answer.state), phones: answer.state.phones, lists: answer.state.lists, ...(answer.state.agreed && { agreed: answer.state.agreed }), faces: answer.state.faces, hiddenFaces: answer.state.hiddenFaces }; hear(id, r.state, joined); put(id, { state: joined, version: answer.version, mark: answer.mark }); continue; }
     r = put(id, { version: answer.version, mark: answer.mark, dirty: r.state !== sent, sentEdit: sent.edit || 0, sentPlayers: sent.players.length });
     if (!r.dirty) return;
   }

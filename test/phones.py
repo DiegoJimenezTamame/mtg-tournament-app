@@ -286,6 +286,30 @@ def calendar(browser):
     # the tournament itself is moved: the calendar and everybody else know
     boss.goto(run + '?tab=more'); boss.get_by_role('button', name=re.compile('^Change the tournament')).click(); boss.get_by_label('Date and time').fill('2027-01-09T16:00'); tap(boss, 'Save'); ana.goto(URL + f'#/l/{lc}'); expect(ana.get_by_text('9 Jan').first).to_be_visible(timeout=40000)
 
+def faces(browser):
+    """A shop uploads its logo and organizes; players see it, and everybody sees everybody's picture."""
+    from PIL import Image, ImageDraw
+    logo = Image.new('RGB', (900, 420), '#7a2f3b'); ImageDraw.Draw(logo).rectangle((120, 120, 780, 300), fill='#f4e8d0'); logo.save('/tmp/logo.png'); me = Image.new('RGB', (600, 800), '#3a6ea5'); ImageDraw.Draw(me).ellipse((150, 150, 450, 550), fill='#f2c9a0'); me.save('/tmp/me.jpg')
+    def login(p, mail):
+        p.goto(URL + '#/profile'); p.locator('[data-login]').get_by_role('button', name='Create an account').click(); p.get_by_label('Email').fill(mail); p.get_by_label('Password', exact=True).fill('a long sentence 42'); tap(p, 'Create account'); p.get_by_label('Code from the email').fill('123456'); tap(p, 'Continue'); expect(p.locator('[data-email]')).to_have_text(mail)
+    def upload(p, file, fit=None):
+        p.locator('[data-avatar]').click(); p.get_by_role('radio', name='Photo or logo').click(); p.get_by_label('Choose a picture').set_input_files(file); p.get_by_role('radio', name=re.compile(fit)).click() if fit else None; expect(p.get_by_role('dialog').locator('img')).to_be_visible(); p.wait_for_timeout(500); shot(p, 'upload'); tap(p, 'Save'); expect(p.get_by_role('dialog')).to_have_count(0, timeout=15000); expect(p.locator('[data-avatar] img')).to_be_visible()
+    boss = phone(browser, 'shop'); boss.goto(URL + '#/profile'); boss.locator('[data-avatar]').click(); boss.get_by_role('radio', name='Photo or logo').click(); sees(boss, 'Uploading a picture needs an account'); boss.keyboard.press('Escape'); boss.wait_for_timeout(400)
+    login(boss, f'shop{os.getpid()}@example.com'); boss.locator('[data-name]').click(); boss.get_by_role('dialog').get_by_label('Your name').fill('Guildhall Games'); tap(boss, 'Save'); boss.wait_for_timeout(400); upload(boss, '/tmp/logo.png'); assert 'data:' not in boss.evaluate('JSON.stringify(JSON.parse(localStorage.ouphe_settings || "{}").playerArt || {})') and boss.evaluate('localStorage.ouphe_pictures.length') < 60000
+    boss.goto(URL + '#/'); tap(boss, 'New tournament'); expect(boss.get_by_role('switch', name='Show who organizes it')).to_have_attribute('aria-checked', 'true'); tap(boss, 'Create'); code = boss.locator('[data-code]').inner_text(); run = boss.url; tap(boss, 'Share the tournament'); expect(boss.locator('[data-invitation]')).to_be_visible(timeout=20000); shot(boss, 'share-host'); boss.keyboard.press('Escape')
+    ana = phone(browser, 'Ana', side='play'); login(ana, f'anaface{os.getpid()}@example.com'); upload(ana, '/tmp/me.jpg', '^Fill'); ana.goto(URL + f'#/{code}'); expect(ana.locator('[data-host]')).to_contain_text('Guildhall Games'); expect(ana.locator('[data-host] img')).to_be_visible(timeout=10000); shot(ana, 'join-host'); ana.get_by_label('Your name').fill('Ana'); tap(ana, 'Join'); sees(ana, 'You are in')
+    bo = phone(browser, 'Bo', side='play', playerArt={'url': 'https://cards.scryfall.io/art_crop/front/1/1/2.jpg', 'card': 'Serra Angel', 'artist': 'Painter 2'}); bo.goto(URL + f'#/{code}'); bo.get_by_label('Your name').fill('Bo'); tap(bo, 'Join'); sees(bo, 'You are in'); cy = phone(browser, 'Cy', side='play', hash_=f'#/{code}'); cy.get_by_label('Your name').fill('Cy'); tap(cy, 'Join'); sees(cy, 'You are in')
+    expect(boss.locator('main [data-face=picture]')).to_have_count(2, timeout=30000); expect(cy.locator('main [data-face=picture]')).to_have_count(2, timeout=30000); shot(cy, 'faces-list'); tab(boss, 'Players'); expect(boss.locator('main [data-face=picture]')).to_have_count(2); shot(boss, 'faces-players')
+    # the organizer hides one, and brings it back
+    boss.get_by_text('Bo', exact=True).click(); tap(boss, 'Hide this picture'); expect(boss.get_by_role('button', name='Show the picture again')).to_be_visible(timeout=15000); boss.keyboard.press('Escape'); expect(cy.locator('main [data-face=picture]')).to_have_count(1, timeout=30000); boss.wait_for_timeout(400); boss.get_by_text('Bo', exact=True).click(); tap(boss, 'Show the picture again'); boss.keyboard.press('Escape'); expect(cy.locator('main [data-face=picture]')).to_have_count(2, timeout=30000); boss.wait_for_timeout(400)
+    boss.goto(run); tap(boss, 'Pair the first round'); sees(boss, 'Start the clock'); shot(boss, 'faces-round'); tab(ana, 'Pairings') ; expect(ana.locator('[data-match] [data-face=picture]')).to_have_count(2, timeout=30000); tab(ana, 'Standings'); expect(ana.locator('table [data-face=picture]')).to_have_count(2); shot(ana, 'faces-standings')
+    tv = phone(browser, 'tv', width=1280, height=720, scale=1, hash_=f'#/screen/{code}'); expect(tv.locator('[data-face=picture]').first).to_be_visible(timeout=20000); shot(tv, 'faces-tv')
+    # the life counter: my picture on my side, by itself and from the match
+    ana.goto(URL + '#/play'); expect(ana.locator('main img').first).to_be_visible(); assert ana.locator('main img').first.get_attribute('src').startswith('data:image/'); shot(ana, 'life-mine'); ana.goto(URL + f'#/p/{code}'); lc = ana.get_by_role('button', name=re.compile('^Life counter'))
+    if lc.count(): lc.click(); ana.wait_for_url(re.compile('play/table')); ana.wait_for_timeout(1500); assert 'data:image/' in ana.content(); shot(ana, 'life-faces')
+    # the picture goes away for everybody
+    ana.goto(URL + '#/profile'); ana.locator('[data-avatar]').click(); tap(ana, 'Remove the picture'); expect(ana.locator('[data-avatar] img')).to_have_count(0); tab(cy, 'Standings'); expect(cy.locator('table [data-face=picture]')).to_have_count(1, timeout=40000)
+
 def notices(browser):
     """Everybody hears what concerns them, with the page in the background."""
     def pocket(p): p.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })")
@@ -315,7 +339,7 @@ def settings(browser):
 if __name__ == '__main__':
     with sync_playwright() as w:
         b = w.chromium.launch()
-        for part in (sides, account, league, calendar, notices, evening, draft, giant, decklists, around, tools, pods, knockout, crowd, settings):
+        for part in (sides, account, faces, league, calendar, notices, evening, draft, giant, decklists, around, tools, pods, knockout, crowd, settings):
             if len(sys.argv) > 2 and part.__name__ not in sys.argv[2:]: continue
             part(b); print(part.__name__, 'good')
         b.close()

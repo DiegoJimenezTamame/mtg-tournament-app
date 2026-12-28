@@ -19,7 +19,9 @@ import Standings from '~/components/Standings';
 import { ConsentRow, ConsentSheet, useAnswer, useCanAnswer } from '~/components/Consent';
 import { isLeague } from '~/lib/league';
 import { follow as followIts, remember, tellAnswer } from '~/lib/leagues';
-import { saveName, syncAccount } from '~/lib/account';
+import Face, { Crowd, Host } from '~/components/Face';
+import { faceIn, faceOf } from '~/lib/faces';
+import { saveName, syncAccount, tellFace } from '~/lib/account';
 import { call, playerLink } from '~/lib/api';
 import { disputed, isBye, isPod, now, records, seatOf, standings } from '~/lib/engine';
 import { canStart, startLife } from '~/lib/life';
@@ -61,6 +63,7 @@ function Join({ code, state, look, watch }) {
       else {
         await look();
         savePlay(code, { player: answer.player, name: called, title: state.name, ...(tag && { league: tag.lid }) });
+        tellFace(code).then(look).catch(() => {});
         if (tag) { followIts(state, called); tellAnswer(code).catch(() => {}); }
         if (args.p_name && !getSettings().playerName) saveName(name.trim()).catch(() => {});   // the first time; later the profile decides
         ouphe('hop');
@@ -83,6 +86,7 @@ function Join({ code, state, look, watch }) {
         <p className="text-[15px] font-bold first-letter:uppercase">{what.when}</p>
         <p className="mt-0.5 text-sm text-muted-foreground">{what.what}</p>
         <p className="mt-0.5 text-sm text-muted-foreground">{crowdText(state)}</p>
+        <Host host={state.host} className="mt-3" />
         {tag && <p className="mt-2 text-sm flex items-center gap-2"><Trophy size={16} className="text-action flex-shrink-0" /> {t('Part of the league {0}', tag.name)}</p>}
         {state.needList && <div className="mt-3"><ListNotice /></div>}
       </div>
@@ -130,7 +134,7 @@ function MyMatch({ state, me, match, act, busy }) {
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted-foreground">{t('You play against')}</p>
           {(isPod(match) ? match.p : others).map((x, i) => (
-            <p key={x} className={`truncate leading-snug ${isPod(match) ? `text-base ${x === me ? 'text-action font-bold' : 'font-medium'}` : 'text-2xl font-bold'}`}>{isPod(match) && `${i + 1}. `}{name(x)}{!isPod(match) && <span className="block text-sm font-normal text-muted-foreground">{pointsText(all.get(x)?.points ?? 0)} · {recordText(all.get(x))}</span>}</p>
+            <div key={x} className={`flex items-center leading-snug ${isPod(match) ? `gap-2 mt-1 text-base ${x === me ? 'text-action font-bold' : 'font-medium'}` : 'gap-3 mt-1 text-2xl font-bold'}`}><Face face={faceIn(state)(x)} name={name(x)} className={isPod(match) ? 'w-7 h-7 text-xs' : 'w-14 h-14 text-2xl'} /><p className="min-w-0 truncate">{isPod(match) && `${i + 1}. `}{name(x)}{!isPod(match) && <span className="block text-sm font-normal text-muted-foreground">{pointsText(all.get(x)?.points ?? 0)} · {recordText(all.get(x))}</span>}</p></div>
           ))}
           {isPod(match) && <p className="text-xs text-muted-foreground mt-1">{t('Seats in this order. The first one starts.')}</p>}
         </div>
@@ -184,7 +188,7 @@ function Mine({ state, code, me, act, busy }) {
         <Say title={t('You are in, {0}!', player.name)}>{t('Leave this page open. Your table appears here as soon as the round is paired.')}</Say>
         {seat && <div className="mt-6 text-center border-y border-border/60 py-5"><p className="text-sm text-muted-foreground">{t('Your seat in the draft')}</p><p className="title mt-1">{t('Table {0}, seat {1}', seat.table, seat.seat)}</p><p className="mt-1.5 text-sm text-muted-foreground">{t('Left: {0}. Right: {1}.', name(seat.left), name(seat.right))}</p><div className="mt-4"><DraftTables state={state} only={seat.table} me={me} /></div></div>}
         <p className="group-name mt-8 text-center">{crowdText(state)}</p>
-        <p className="mt-1.5 text-sm text-muted-foreground text-center">{state.players.map((p) => p.name).join(', ')}</p>
+        <div className="text-center"><Crowd people={state.players.slice(0, 80).map((p) => ({ id: p.id, name: p.name, face: faceIn(state)(p.id) }))} /></div>
       </>
     );
   }
@@ -224,7 +228,7 @@ export default function Play() {
     rounds.current = state.played.length;
   }, [state, me, tab, setParams]);
 
-  useEffect(() => { if (me) follow(code); }, [me, code]);
+  useEffect(() => { if (me) { follow(code); tellFace(code).catch(() => {}); } }, [me, code]);
   useEffect(() => { if (me && state.league) { if (play.league !== state.league.lid) markPlay(code, { league: state.league.lid }); followIts(state, play.name); tellAnswer(code).catch(() => {}); } }, [me, code, state?.league?.code, play?.name]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Over: it goes into the history of whoever is logged in.
   const over = Boolean(me && state.status === 'done');
@@ -273,7 +277,7 @@ export default function Play() {
       {tab === 'mine' && me && state.status !== 'done' && (
         <div className="mt-8">
           {(state.needList || handed) && <Row Icon={ScrollText} title={t('My decklist')} detail={handed ? t('Handed in') : t('Still missing')} onClick={() => navigate(`/p/${code}/deck`)} />}
-          {match && canStart(match) && <Row Icon={HeartPulse} title={t('Life counter for this match')} onClick={() => { startLife(state, [me, ...match.p.filter((x) => x !== me)].map(nameIn(state))); navigate('/play/table'); }} />}
+          {match && canStart(match) && <Row Icon={HeartPulse} title={t('Life counter for this match')} onClick={() => { { const seats = [me, ...match.p.filter((x) => x !== me)]; startLife(state, seats.map(nameIn(state)), seats.map((x) => (x === me ? faceOf(getSettings().playerArt) : '') || faceIn(state)(x))); } navigate('/play/table'); }} />}
           {state.status === 'signup' && <Row Icon={Share2} title={t('Share the tournament')} detail={t('Bring somebody along')} onClick={() => setSharing(true)} />}
           <Row Icon={Scale} title={t('Rules')} detail={t('What a card does, and its rulings')} onClick={() => navigate('/rules', { state: { back: true } })} />
         </div>

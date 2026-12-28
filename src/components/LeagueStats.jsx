@@ -3,9 +3,10 @@ import { ChevronRight, Lock } from 'lucide-react';
 import BottomSheet, { Heading, Plain } from '@/components/mtg/BottomSheet';
 import { Choices } from '@/components/play/Stepper';
 import { t } from '@/lib/i18n';
+import Face from '~/components/Face';
 import { Note } from '~/components/Page';
 import { groups, listText } from '~/lib/decks';
-import { drawn, listOf, noDraws, numbers, playerOf, rate, table } from '~/lib/league';
+import { drawn, facesOf, listOf, noDraws, numbers, playerOf, rate, table } from '~/lib/league';
 import { useSend } from '~/lib/send';
 import { day, eventsText, formatName, pointsText, share, wld } from '~/lib/words';
 
@@ -30,7 +31,7 @@ export function Table({ label, first, rows, columns, name, onRow, mark }) {
     </div>
   );
 }
-export const Placed = ({ place, name, small }) => <span className="flex items-center gap-2"><span className="w-7 text-center text-base font-bold flex-shrink-0">{place}</span><span className="min-w-0 max-w-[36vw] sm:max-w-xs"><span className="block text-[15px] truncate">{name}</span>{small && <span className="block text-[11px] font-normal text-muted-foreground truncate">{small}</span>}</span></span>;
+export const Placed = ({ place, name, small, face }) => <span className="flex items-center gap-2"><span className="w-7 text-center text-base font-bold flex-shrink-0">{place}</span>{face != null && <Face face={face} name={name} className="w-8 h-8 text-sm" />}<span className="min-w-0 max-w-[32vw] sm:max-w-xs"><span className="block text-[15px] truncate">{name}</span>{small && <span className="block text-[11px] font-normal text-muted-foreground truncate">{small}</span>}</span></span>;
 const Short = ({ name, small }) => <span className="block max-w-[44vw] sm:max-w-xs"><span className="block text-[15px] truncate">{name}</span>{small && <span className="block text-[11px] font-normal text-muted-foreground truncate">{small}</span>}</span>;
 
 export function ListSheet({ title, line, list, onClose }) {
@@ -50,6 +51,7 @@ export function PlayerSheet({ league, id, onClose, children }) {
   const [list, setList] = useState(null);
   return (
     <BottomSheet title={p.name} tall onClose={onClose}>
+      <div className="mb-3"><Face face={facesOf(league)(id)} name={p.name} className="w-20 h-20 text-3xl" /></div>
       {row && <p className="text-sm text-muted-foreground">{t('Place {0}', row.place)} · {pointsText(row.points)}{league.best > 0 && row.all !== row.points ? ` · ${t('{0} with all events', row.all)}` : ''}</p>}
       <div className="mt-3"><Tiles list={[[t('Record'), wld(p)], [t('Matches won'), share(rate(p))], [t('Events'), p.rows.length]]} /></div>
       {!p.stats && <Note className="mt-3 flex items-center gap-2"><Lock size={15} className="flex-shrink-0" /> {t('This player doesn\'t take part in the statistics.')}</Note>}
@@ -67,7 +69,7 @@ export function PlayerSheet({ league, id, onClose, children }) {
         );
       })}
       {p.decks.length > 0 && <><Heading>{t('Decks')}</Heading><Table label={t('Decks')} first={t('Deck')} rows={p.decks} name={(d) => <Short name={d.key} />} columns={[[t('Events'), (d) => d.n], [t('Record'), wld], [t('Won'), (d) => share(rate(d))]]} /></>}
-      {p.against.length > 0 && <><Heading>{t('Against')}</Heading><Table label={t('Against')} first={t('Player')} rows={p.against} name={(o) => <Short name={o.name} />} columns={[[t('Record'), wld], [t('Won'), (o) => share(rate(o))]]} /></>}
+      {p.against.length > 0 && <><Heading>{t('Against')}</Heading><Table label={t('Against')} first={t('Player')} rows={p.against} name={(o) => <span className="flex items-center gap-2"><Face face={facesOf(league)(o.id)} name={o.name} className="w-7 h-7 text-xs" /><Short name={o.name} /></span>} columns={[[t('Record'), wld], [t('Won'), (o) => share(rate(o))]]} /></>}
       {children}
       {list && <ListSheet {...list} onClose={() => setList(null)} />}
     </BottomSheet>
@@ -90,11 +92,11 @@ export default function LeagueStats({ league, onPlayer }) {
       <Note className="mt-2 mb-4">{league.private && <Lock size={13} className="inline mr-1 -mt-0.5" />}{t('Statistics from {0} of {1} players, the ones who agreed.', n.agreed, n.players)}{league.private && ` ${t('Only organizers see this page.')}`}</Note>
       <Choices label={t('Statistics')} value={what} onChange={setWhat} options={[['players', t('Players')], ['decks', t('Decks')], ['lists', t('Decklists')], ['cards', t('Cards')], ['records', t('Records')]].map(([id, label]) => ({ id, label }))} />
       <div className="mt-3" data-stats={what}>
-        {what === 'players' && (n.best.length ? <><Table label={t('Best players')} first={t('Best players')} rows={n.best} onRow={(p) => onPlayer(p.id)} name={(p, i) => <Placed place={i + 1} name={p.name} />} columns={[[t('Matches won'), (p) => <b className="text-base">{share(rate(p))}</b>], [t('Record'), wld], [t('Without draws'), (p) => share(noDraws(p))], [t('Draws'), (p) => share(drawn(p))], [t('Events'), (p) => p.n], [t('1st'), (p) => p.firsts], [t('Streak'), (p) => p.streak]]} /><Note className="mt-3">{t('From {0} and 3 matches on. A draw counts as a third of a win.', eventsText(n.enough))}</Note></> : nobody)}
+        {what === 'players' && (n.best.length ? <><Table label={t('Best players')} first={t('Best players')} rows={n.best} onRow={(p) => onPlayer(p.id)} name={(p, i) => <Placed place={i + 1} name={p.name} face={facesOf(league)(p.id)} />} columns={[[t('Matches won'), (p) => <b className="text-base">{share(rate(p))}</b>], [t('Record'), wld], [t('Without draws'), (p) => share(noDraws(p))], [t('Draws'), (p) => share(drawn(p))], [t('Events'), (p) => p.n], [t('1st'), (p) => p.firsts], [t('Streak'), (p) => p.streak]]} /><Note className="mt-3">{t('From {0} and 3 matches on. A draw counts as a third of a win.', eventsText(n.enough))}</Note></> : nobody)}
         {what === 'decks' && (n.decks.length ? <Table label={t('Decks')} first={t('Deck')} rows={n.decks} name={(d) => <Short name={d.key} />} columns={[[t('Played'), (d) => d.n], [t('Players'), (d) => d.people], [t('Record'), wld], [t('Won'), (d) => <b>{share(rate(d))}</b>], [t('1st'), (d) => d.firsts]]} /> : nobody)}
         {what === 'lists' && (n.lists.length ? n.lists.map((r, i) => (
           <button key={r.event.id + r.p} data-list onClick={() => setList({ title: r.deck || r.list.name || t('Decklist'), line: `${r.name} · ${r.event.name} · ${wld(r)}`, list: r.list })} className="w-full min-h-[58px] py-2 flex items-center gap-3 text-left border-b border-border/60 last:border-b-0">
-            <b className="w-7 text-center text-base flex-shrink-0">{i + 1}</b>
+            <b className="w-7 text-center text-base flex-shrink-0">{i + 1}</b><Face face={facesOf(league)(r.p)} name={r.name} className="w-8 h-8 text-sm" />
             <span className="flex-1 min-w-0"><span className="block text-[15px] font-medium truncate">{r.deck || r.list.name || t('Decklist')}</span><span className="block text-xs text-muted-foreground truncate">{[r.name, r.event.name, r.event.format && formatName(r.event.format)].filter(Boolean).join(' · ')}</span></span>
             <span className="text-right text-sm tabular-nums"><b className="block">{wld(r)}</b><span className="text-xs text-muted-foreground">{t('Place {0}', r.place)}</span></span><ChevronRight size={16} className="text-muted-foreground flex-shrink-0" />
           </button>

@@ -5,6 +5,8 @@ import BottomSheet, { Plain, Primary } from '@/components/mtg/BottomSheet';
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
 import { ouphe } from '@/lib/mascot';
+import Face from '~/components/Face';
+import { faceIn } from '~/lib/faces';
 import { useCanAnswer } from '~/components/Consent';
 import { Field, field, Note, Toggle } from '~/components/Page';
 import { call } from '~/lib/api';
@@ -75,6 +77,8 @@ function PlayerSheet({ record: { id, code, key, state }, player, onClose }) {
   const free = async () => {
     try { await call('tour_release', { p_code: code, p_key: key, p_player: player.id }); sync(id); toast({ title: t('{0} can now pick this name on another phone', player.name) }); onClose(); } catch { toast({ title: t('No connection. Try again.') }); }
   };
+  const hidden = (state.hiddenFaces || []).includes(player.id);
+  const hide = async () => { try { await call('tour_face', { p_code: code, p_secret: key, p_player: player.id, p_face: hidden ? 'show' : 'hide' }); sync(id); } catch { toast({ title: t('No connection. Try again.') }); } };
   const said = state.agreed?.[player.id];
   const can = useCanAnswer(code, Boolean(state.league));
   const consent = async (yes) => { try { await call('tour_consent', { p_code: code, p_secret: key, p_player: player.id, p_agreed: yes }); sync(id); } catch { toast({ title: t('No connection. Try again.') }); } };
@@ -83,6 +87,7 @@ function PlayerSheet({ record: { id, code, key, state }, player, onClose }) {
   return (
     <BottomSheet title={player.name} onClose={onClose} footer={<Primary className="w-full !h-12" disabled={taken} onClick={save}>{taken ? t('There is already a {0}', name.trim()) : t('Save')}</Primary>}>
       <div className="grid gap-4 pt-1">
+        {(state.faces?.[player.id] || hidden) && <div className="flex items-center gap-4"><Face face={faceIn(state)(player.id)} name={player.name} className="w-16 h-16 text-2xl" /><Plain className="!h-11 flex-1" onClick={hide}>{hidden ? t('Show the picture again') : t('Hide this picture')}</Plain></div>}
         <Toggle label={t('Has paid')} hint={state.fee} checked={Boolean(player.paid)} onChange={(paid) => update(id, (s) => setPlayer(s, player.id, { paid }))} />
         <Field label={t('Name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
         <Field label={t('Deck')} value={deck} onChange={(e) => setDeck(e.target.value)} maxLength={60} hint={t('The others only see it at the end.')} />
@@ -112,6 +117,7 @@ export default function Players({ record, open, setOpen }) {
       {state.players.length > 20 && <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search')} aria-label={t('Search')} className={`${field} my-2`} />}
       {list.map((p) => (
         <div key={p.id} className={`flex items-center border-b border-border/60 last:border-b-0 ${p.out != null ? 'opacity-60' : ''}`}>
+          <Face face={faceIn(state)(p.id)} name={p.name} className="w-9 h-9 text-base mr-3" />
           <button onClick={() => setOpen(p.id)} className="flex-1 min-w-0 min-h-[56px] py-2 text-left">
             <span className="flex items-center gap-2 text-[15px] font-medium"><span className="truncate">{p.name}</span>{(state.phones || []).includes(p.id) && <Smartphone size={14} aria-label={t('Joined with a phone')} className="text-muted-foreground flex-shrink-0" />}</span>
             <span className="block text-xs text-muted-foreground truncate">{[p.out != null ? t('Dropped') : state.played.length ? recordText(all.get(p.id)) : '', state.needList && ((state.lists || []).includes(p.id) ? t('Decklist in') : t('No decklist yet')), p.deck].filter(Boolean).join(' · ')}</span>

@@ -61,9 +61,11 @@ Optional, and the same login as in Ouphe Collector. With it:
 - Your places, results and decklists stay in your history, also after the tournament is gone.
 - You hand in a deck from Ouphe Collector with two taps.
 
-The person at the top of every main screen opens your **profile**: your name, any Magic artwork as your picture, your results, logging in and out, a new password, and deleting the account.
+The person at the top of every main screen opens your **profile**: your name, your picture, your results, logging in and out, a new password, and deleting the account.
 
-Without it, everything else works the same.
+Your **picture** can be any Magic artwork, or a photo or logo of your own. It stands next to your name in pairings, standings, draft tables, leagues and on the TV, and it is on your side of the life counter. A shop puts in its logo, and players see who organizes: on the join page, the invitation, the TV, the league and the poster.
+
+Without an account, everything else works the same; only uploading a picture needs one.
 
 </td>
 <td width="34%"><img src="docs/profile.webp" alt="The profile" /></td>
@@ -309,7 +311,7 @@ Four looks and three fonts in any combination. English by default, and also Span
 
 - The server holds only the name, deck, decklist and results that people write for a tournament.
 - The statistics of a league only use the decks, cards and records of players who agreed. The organizer's phone gets the answers, nobody else. Photos for the poster never leave the organizer's phone.
-- An account keeps your name, the artwork you chose as your picture, your email address, a scrambled password, which tournaments are yours and what you played, without the names of the others. Deleting it, here or in Ouphe Collector, removes everything in both apps.
+- An account keeps your name, the picture you chose, your email address, a scrambled password, which tournaments are yours and what you played, without the names of the others. Deleting it, here or in Ouphe Collector, removes everything in both apps.
 - Your location never reaches that server. Only OpenStreetMap (for the postcode) and Wizards' locator are asked about the area, and the place you choose stays on your phone.
 - Players never see who has paid, and see the names of the others' decks only at the end, and never their decklists.
 - Everything goes when the organizer deletes the tournament. Tournaments without changes for 120 days are cleaned up too.
@@ -376,7 +378,7 @@ cd android && ./gradlew assembleRelease
 
 ### Your own server
 
-Run `server/tournaments.sql` and then `-1.1.sql`, `-1.2.sql` and `-1.3.sql`, in this order, in a Supabase project, and put its address and publishable key in `shared/lib/cloudConfig.js`.
+Run `server/tournaments.sql` and then `-1.1.sql`, `-1.2.sql`, `-1.3.sql` and `-1.4.sql`, in this order, in a Supabase project, and put its address and publishable key in `shared/lib/cloudConfig.js`.
 
 ### Tests
 
@@ -418,6 +420,7 @@ test/             Tests
 | `league.js` | Leagues: points, table, statistics, consent, seasons and the calendar |
 | `leagues.js` | Puts the events of this phone into their league, and keeps a player's answer |
 | `leagueNews.js` | Tells players about changed dates; with the app closed `LeagueJob.java` does |
+| `faces.js` | Pictures of players and organizers: what travels, what is fetched, making an uploaded one small |
 | `invite.js`, `poster.js` | Draw the invitation and the poster |
 | `cloudDecks.js` | Reads the decks of Ouphe Collector |
 | `side.js` | Play or organize |

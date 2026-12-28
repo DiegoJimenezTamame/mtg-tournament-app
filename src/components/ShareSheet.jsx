@@ -9,7 +9,7 @@ import { invitation } from '~/lib/invite';
 import { useSend } from '~/lib/send';
 
 /** Sends a picture with the QR code, and the link beside it. { title, when, what, code, link, notice, kind: 'tournament' | 'league' } */
-export default function ShareSheet({ title, when = '', what = '', code, link, notice = '', kind = 'tournament', onClose }) {
+export default function ShareSheet({ title, host, when = '', what = '', code, link, notice = '', kind = 'tournament', onClose }) {
   const { toast } = useToast();
   const send = useSend();
   const [picture, setPicture] = useState(null);   // { bytes, url }
@@ -18,11 +18,11 @@ export default function ShareSheet({ title, when = '', what = '', code, link, no
   useEffect(() => {
     let url = '';
     let here = true;
-    invitation({ title, when, what, code, link, app: t('Ouphe Tournaments'), call: league ? t('Scan to see the league') : t('Scan to join'), codeLabel: t('or type the code in the app') })
+    invitation({ title, host, when, what, code, link, app: t('Ouphe Tournaments'), call: league ? t('Scan to see the league') : t('Scan to join'), codeLabel: t('or type the code in the app') })
       .then((bytes) => { if (!here) return; url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' })); setPicture({ bytes, url }); }, (e) => { console.error(e); if (here) setFailed(true); });
     return () => { here = false; if (url) URL.revokeObjectURL(url); };
-  }, [title, when, what, code, link, league]);
-  const text = [`*${title}*`, when, what, notice, `${league ? t('See the league:') : t('Join here:')} ${link}`, t('Code: {0}', code)].filter(Boolean).join('\n');
+  }, [title, when, what, code, link, league, host]);
+  const text = [`*${title}*`, host?.name, when, what, notice, `${league ? t('See the league:') : t('Join here:')} ${link}`, t('Code: {0}', code)].filter(Boolean).join('\n');
   const go = async () => {
     const name = `${title.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 40) || code}.png`;
     try {

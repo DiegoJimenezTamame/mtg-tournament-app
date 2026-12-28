@@ -1,12 +1,12 @@
 {
   "name": "ouphe-tournaments",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node test/translations.mjs && node test/engine.mjs && node test/news.mjs && node test/league.mjs",
+    "test": "node test/names.mjs && node test/translations.mjs && node test/engine.mjs && node test/news.mjs && node test/league.mjs",
     "android": "vite build && cap sync android"
   },
   "dependencies": {

@@ -38,3 +38,4 @@ Slanted teal header with the Ouphe standing on it, plum background, gold for the
 - `players[].paid` of a league holds the answer, because the server has always kept that field from players.
 - The poster shows more than the table only for people who agreed, and never with private statistics. Photos: `localStorage`, this phone only.
 - SQL for Supabase's editor: no "select … into a variable" (see 1.2).
+- **Pictures** (`server/tournaments-1.4.sql`): a tournament only carries a "face" for each player: an artwork's address at Scryfall, or `pic:<id>`. The id belongs to the account and stays when the picture changes; phones keep a picture for 12 hours. Uploading needs an account; only webp, jpeg and png in base64 get in, never an address or SVG. `host: { name, face }` in the state is the organizer. The organizer can hide a face (`tour_face` with 'hide').

@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import { getSettings, saveSettings } from '@/lib/settings';
 import { call, newKey } from '~/lib/api';
+import { faceOf, keepPicture } from '~/lib/faces';
 import { historyId, summary } from '~/lib/history';
 import { isLeague, unpack } from '~/lib/league';
 import { addOpened, allMine, allPlays, dropLocal, dropPlay, mark, markPlay, onStore, settle } from '~/lib/store';
@@ -45,7 +46,7 @@ export function startAccount() {
           const { player_name: name, player_art: art } = user.user_metadata || {};
           const own = getSettings();
           called({ ...(name && { playerName: name }), ...(goodArt(art) && { playerArt: art }) });
-          const add = { ...(!name && own.playerName && { player_name: own.playerName }), ...(!art && own.playerArt && { player_art: own.playerArt }) };
+          const add = { ...(!name && own.playerName && { player_name: own.playerName }), ...(!art && own.playerArt && { player_art: forLogin(own.playerArt) }) };
           if (Object.keys(add).length) setTimeout(() => toAccount(add).catch(() => {}), 0);
         }
         if (fresh || event === 'TOKEN_REFRESHED') setTimeout(syncAccount, 0);   // supabase waits for this function
@@ -136,7 +137,9 @@ export async function openFromAccount({ code, player, title, name }) {
   return `${isLeague(news.state) ? '/league' : '/run'}/${addOpened(code, secret, news, { user: now.user.id, via: true })}`;
 }
 const called = (changes) => { saveSettings(changes); put({}); };
-const goodArt = (art) => typeof art?.url === 'string' && art.url.startsWith('https://cards.scryfall.io/');
+const goodArt = (art) => Boolean(faceOf(art));
+// The login only carries the id of an uploaded picture, never the picture.
+const forLogin = (art) => (art?.pic ? { pic: art.pic } : art);
 async function toAccount(data) {
   if (!now.user) return;
   const { supabase, check } = await cloud();
@@ -151,9 +154,32 @@ export async function saveName(name) {
 /** The artwork somebody has as a picture: { url, card, artist } or null. */
 export const useArt = () => useSyncExternalStore(subscribe, () => getSettings().playerArt || null);
 export async function saveArt(art) {
-  called({ playerArt: art });
-  await toAccount({ player_art: art });
+  const had = getSettings().playerArt;
+  let next = art;
+  if (art?.data) {   // uploaded: it goes to the server, and its id into the profile
+    const { id } = await rpc('tour_picture_save', { p_data: art.data });
+    keepPicture(id, art.data);
+    next = { pic: id };
+  }
+  called({ playerArt: next });
+  tellFaces();
+  await toAccount({ player_art: forLogin(next) });
+  if (had?.pic && !next?.pic) await rpc('tour_picture_save', { p_data: null });
 }
+export const canUpload = () => Boolean(now.user);
+let noFaces = false;   // a server from before 1.7
+/** Shows my picture in a tournament I play in, or takes it away. */
+export async function tellFace(code) {
+  const play = allPlays().find((p) => p.code === code);
+  const face = faceOf(getSettings().playerArt);
+  if (noFaces || !play?.player || (play.face || '') === face) return;
+  const args = { p_code: code, p_secret: play.token, p_player: play.player, p_face: face || null };
+  try {
+    const answer = face.startsWith('pic:') ? await rpc('tour_face', args) : await call('tour_face', args);
+    if (!answer.problem || answer.problem === 'gone') markPlay(code, { face });
+  } catch (e) { if (/find the function|schema cache/i.test(e.message)) noFaces = true; else if (!e.offline) console.warn('face', e.message); }
+}
+const tellFaces = () => allPlays().filter((p) => Date.now() - p.at < 60 * 864e5).slice(0, 12).reduce((before, p) => before.then(() => tellFace(p.code)), Promise.resolve());
 /** Tournaments of the account that aren't on this phone yet. */
 export function elsewhere({ there }, mine, plays) {
   return there.filter((x) => (x.player ? !plays.some((p) => p.code === x.code && p.player === x.player) : !mine.some((r) => r.code === x.code)));

@@ -11,6 +11,8 @@ import { ListNotice } from '~/components/ListNotice';
 import Matches from '~/components/Matches';
 import { Big, Note, Second, Sure } from '~/components/Page';
 import Podium from '~/components/Podium';
+import { Crowd } from '~/components/Face';
+import { faceIn } from '~/lib/faces';
 import Qr from '~/components/Qr';
 import ShareSheet from '~/components/ShareSheet';
 import Result from '~/components/Result';
@@ -119,7 +121,7 @@ function SignUp({ record }) {
       ) : <Note className="pt-6">{t('The code appears as soon as there is a connection. You can already add players by hand.')}</Note>}
       <p className="group-name mt-6">{crowdText(state)}</p>
       {state.needList && state.players.length > 0 && <p className="mt-1 text-sm">{missing ? t('{0} without a decklist', missing) : t('All decklists are in')}</p>}
-      <p className="mt-1.5 text-sm text-muted-foreground">{state.players.slice(-40).reverse().map((p) => p.name).join(', ')}</p>
+      <Crowd people={state.players.slice(-40).reverse().map((p) => ({ id: p.id, name: p.name, face: faceIn(state)(p.id) }))} />
     </div>
   );
 }

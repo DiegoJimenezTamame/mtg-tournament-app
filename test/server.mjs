@@ -12,7 +12,7 @@ export async function as(user, work) {
     const done = await work(c); await c.query('commit'); return done;
   } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
 }
-export const rpc = (f, a = {}, user = null) => as(user, async (c) => { const k = Object.keys(a); const r = await c.query(`select public.${f.replace(/\W/g, '')}(${k.map((x, i) => `${x.replace(/\W/g, '')} => $${i + 1}`).join(', ')}) as r`, k.map((x) => sql(a[x]))); return r.rows[0].r; });
+export const rpc = (f, a = {}, user = null) => as(user, async (c) => { const k = Object.keys(a); const r = await c.query(`select public.${f.replace(/\W/g, '')}(${k.map((x, i) => `${x.replace(/\W/g, '')} => $${i + 1}`).join(', ')}) as r`, k.map((x) => (x === 'p_ids' ? a[x] : sql(a[x])))); return r.rows[0].r; });
 const boss = new pg.Pool({ host: '127.0.0.1', user: 'postgres', password: 'x', database: 'tour_test', max: 4 });
 export const admin = (text, values) => boss.query(text, values);
 

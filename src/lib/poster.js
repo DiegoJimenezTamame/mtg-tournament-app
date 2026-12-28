@@ -2,7 +2,8 @@
 import { registerPlugin } from '@capacitor/core';
 import { onPhone } from '@/lib/device';
 import { oupheSkin } from '@/lib/oupheSkins';
-import { agrees, isLeague, playerOf, rate, real, results, streak, table } from '~/lib/league';
+import { loadFace } from '~/lib/faces';
+import { agrees, facesOf, isLeague, playerOf, rate, real, results, streak, table } from '~/lib/league';
 
 const Print = registerPlugin('Print');
 const W = 1654;
@@ -28,7 +29,7 @@ export function bestOf(league, most = 8) {
     // The poster hangs where everybody sees it: more than the table only of people who agreed to public statistics.
     const open = !league.private && league.players.some((x) => real(league, x.id) === id && agrees(x));
     const deck = open ? p.decks[0]?.key || '' : '';
-    return { id, place: i + 1, name: p.name, points: row?.points ?? 0, w: p.w, l: p.l, d: p.d, events: p.rows.length, open, deck, mw: rate(p), firsts: p.rows.filter((r) => r.place === 1).length, streak: open ? streak(p.rows) : 0 };
+    return { id, face: facesOf(league)(id), place: i + 1, name: p.name, points: row?.points ?? 0, w: p.w, l: p.l, d: p.d, events: p.rows.length, open, deck, mw: rate(p), firsts: p.rows.filter((r) => r.place === 1).length, streak: open ? streak(p.rows) : 0 };
   });
 }
 export const crowd = (league) => ({ events: league.events.filter((e) => e.done).length, players: new Set(results(league).map((r) => r.p)).size, matches: league.events.reduce((n, e) => n + (e.matches || 0), 0) });
@@ -41,9 +42,10 @@ const plain = (s, w = 500) => `${w} ${s}px Inter, system-ui, sans-serif`;
  * words: { title, span, champion, points(n), record(p), stats(p) -> [[label, value]], crowd: [[label, value]], made }
  * photos: { player id: data URL }. Returns a canvas.
  */
-export async function drawPoster(people, photos, words) {
+export async function drawPoster(people, photos, words, host) {
   await Promise.all([heading(60), plain(40), plain(40, 600)].map((f) => document.fonts?.load(f).catch(() => {})));
-  const pictures = await Promise.all(people.map((p) => load(photos[p.id])));
+  const pictures = await Promise.all(people.map(async (p) => await load(photos[p.id]) || loadFace(p.face)));
+  const logo = await loadFace(host?.face);
   const ouphe = await load(`${oupheSkin().path}/full.png`);
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -68,8 +70,11 @@ export async function drawPoster(people, photos, words) {
   g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
   g.fillStyle = TEAL; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 330); g.lineTo(0, 400); g.fill();
   if (ouphe) g.drawImage(ouphe, W - 420, 26, 350, (350 * ouphe.height) / ouphe.width);
-  write(words.title, 90, 190, heading, 104, '#F4E8D0', W - 90 - 460);
-  write(words.span, 92, 262, (s) => plain(s, 600), 42, '#F4E8D0', W - 90 - 460);
+  const tx0 = logo ? 330 : 90;
+  if (logo) { g.save(); g.beginPath(); g.arc(195, 185, 105, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); const k = 210 / Math.min(logo.width, logo.height); g.drawImage(logo, 195 - (logo.width * k) / 2, 185 - (logo.height * k) / 2, logo.width * k, logo.height * k); g.restore(); }
+  if (host?.name) write(host.name, tx0, 92, (s) => plain(s, 600), 38, '#F4E8D0', W - tx0 - 460);
+  write(words.title, tx0, 190, heading, 104, '#F4E8D0', W - tx0 - 460);
+  write(words.span, tx0 + 2, 262, (s) => plain(s, 600), 42, '#F4E8D0', W - tx0 - 460);
 
   const [first, ...rest] = people;
   if (first) {

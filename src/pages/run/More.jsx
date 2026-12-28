@@ -5,6 +5,7 @@ import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomShe
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
 import { Field, field, Note, Row, Sure, Toggle } from '~/components/Page';
+import HostToggle from '~/components/HostToggle';
 import Kind from '~/components/Kind';
 import Qr from '~/components/Qr';
 import ShareSheet from '~/components/ShareSheet';
@@ -55,8 +56,8 @@ function EditSheet({ id, state, onClose }) {
   const set = (changes) => setValue((old) => ({ ...old, ...changes }));
   const started = state.played.length > 0;
   const save = () => {
-    const { name, when, kind, format, structure, cut, rounds, bestOf, minutes, points, fee, alone, needList } = value;
-    update(id, (s) => setUp(s, { name: name.trim() || s.name, when: when || null, kind: kind || kindOf(value), format, structure, needList: Boolean(needList && !alone), draft: drafts(value) ? s.draft : null, cut, rounds, bestOf, minutes, points, fee: fee.trim(), alone, ...(rounds !== s.rounds && { auto: false }) }));
+    const { name, when, host, kind, format, structure, cut, rounds, bestOf, minutes, points, fee, alone, needList } = value;
+    update(id, (s) => setUp(s, { name: name.trim() || s.name, when: when || null, host: host || null, kind: kind || kindOf(value), format, structure, needList: Boolean(needList && !alone), draft: drafts(value) ? s.draft : null, cut, rounds, bestOf, minutes, points, fee: fee.trim(), alone, ...(rounds !== s.rounds && { auto: false }) }));
     onClose();
   };
   return (
@@ -65,6 +66,7 @@ function EditSheet({ id, state, onClose }) {
       <div className="mt-4"><Field label={t('Date and time')} type="datetime-local" value={value.when ? toField(value.when) : ''} onChange={(e) => set({ when: Date.parse(e.target.value) || null })} /></div>
       <Kind value={value} set={set} started={started} />
       <Rules value={value} set={set} started={started} />
+      <HostToggle value={value.host} set={(host) => set({ host })} />
       {started && <Note className="mt-3">{t('New minutes count from the next round.')}</Note>}
       <div className="mt-5"><Field label={t('Entry fee')} value={value.fee || ''} onChange={(e) => set({ fee: e.target.value })} placeholder={t('Free')} maxLength={40} /></div>
       {state.alone && <div className="mt-3"><Toggle label={t('Players can join with their phone')} checked={!value.alone} onChange={(on) => set({ alone: !on })} /></div>}
