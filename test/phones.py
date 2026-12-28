@@ -108,7 +108,7 @@ def evening(browser):
     boss.wait_for_timeout(5000); fill(boss); sees(helper, 'Pair round 2'); sees(boss, 'Pair round 2')
     tab(boss, 'Standings'); shot(boss, 'standings'); box = boss.get_by_role('region', name='Standings'); box.evaluate('e => e.scrollLeft = 999'); assert box.evaluate('e => e.scrollLeft') > 20; assert boss.get_by_role('columnheader', name='OGW').bounding_box()['x'] < 360; assert boss.get_by_role('rowheader').first.bounding_box()['x'] < 30; shot(boss, 'standings-side'); sees(tv, 'Standings'); shot(tv, 'tv-standings'); tab(boss, 'Round')
     # somebody leaves, somebody comes late
-    gone = d; tap(phones[gone], 'Drop out'); phones[gone].get_by_role('dialog').get_by_role('button', name='Drop out').click(); sees(phones[gone], 'You dropped out')
+    gone = d; phones[gone].get_by_role('button', name=re.compile('^Drop from the tournament')).click(); phones[gone].get_by_role('dialog').get_by_role('button', name='Drop out').click(); sees(phones[gone], 'You dropped out')
     late = phone(browser, 'Late', hash_=f'#/{code}'); late.get_by_label('Your name').fill('Iris'); tap(late, 'Join'); sees(late, 'You play from the next round'); boss.wait_for_timeout(5000)
     # the organizer loses the signal and goes on
     boss.context.set_offline(True); boss.unroute_all() if False else None; boss.context.unroute('**/rest/v1/rpc/**'); boss.context.route('**/rest/v1/rpc/**', lambda r: r.abort())

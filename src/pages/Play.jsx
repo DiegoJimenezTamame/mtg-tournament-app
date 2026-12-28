@@ -250,7 +250,7 @@ export default function Play() {
           <Row Icon={Scale} title={t('Rules')} detail={t('What a card does, and its rulings')} onClick={() => navigate('/rules', { state: { back: true } })} />
         </div>
       )}
-      {tab === 'mine' && me && state.status !== 'done' && state.players.find((p) => p.id === me).out == null && <div><Row Icon={LogOut} bad title={state.status === 'signup' ? t('Leave the tournament') : t('Drop out')} onClick={() => setLeaving(true)} /></div>}
+      {tab === 'mine' && me && state.status !== 'done' && state.players.find((p) => p.id === me).out == null && <div><Row Icon={LogOut} bad title={state.status === 'signup' ? t('Leave the tournament') : t('Drop from the tournament')} detail={state.status === 'signup' ? undefined : t('No more rounds for you. Your results stay.')} onClick={() => setLeaving(true)} /></div>}
       {tab === 'pairings' && (round ? <><h2 className="group-name mb-1">{roundName(state)}</h2><Matches state={state} round={round} me={me} /></> : <Note className="pt-6 text-center">{t('The first round hasn\'t been paired yet.')}</Note>)}
       {tab === 'standings' && <Standings state={state} me={me} />}
       {leaving && <Sure title={t('Drop out?')} text={state.status === 'signup' ? t('Your name leaves the list.') : t('You get no more matches. Report your current one first.')} yes={state.status === 'signup' ? t('Leave') : t('Drop out')} onYes={leave} onClose={() => setLeaving(false)} />}
