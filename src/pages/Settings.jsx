@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ShieldCheck, UserRound } from 'lucide-react';
 import { Heading } from '@/components/mtg/BottomSheet';
 import OuphePicture from '@/components/mtg/OuphePicture';
 import OupheSkins from '@/components/mtg/OupheSkins';
@@ -9,6 +10,7 @@ import { FONTS, SKINS } from '@/lib/look';
 import { oupheSkin } from '@/lib/oupheSkins';
 import { getSettings, saveSettings } from '@/lib/settings';
 import Page, { Row, Toggle } from '~/components/Page';
+import { useAccount } from '~/lib/account';
 
 const SKIN_NAMES = { plum: t('Plum and gold'), ink: t('Ouphe ink'), teal: t('Teal workbench'), frame: t('Old card frame') };
 const FONT_NAMES = { classic: t('Classic'), magic: t('Old Magic cards'), plain: t('Neutral') };
@@ -33,10 +35,13 @@ function SkinChoice({ id, chosen, onClick }) {
 export default function Settings() {
   const [settings, setSettings] = useState(getSettings());
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user } = useAccount();
   const set = (changes) => setSettings(saveSettings(changes));
   if (params.get('page') === 'ouphe') return <Page title={t('Customize your Ouphe')} back="/settings" move="comb"><OupheSkins /></Page>;
   return (
     <Page title={t('Settings')} move="gear">
+      <Row Icon={UserRound} title={t('Ouphe account')} detail={user ? user.email : t('Optional. The same one as in Ouphe Collector')} onClick={() => navigate('/account')} />
       <Heading>{t('Language')}</Heading>
       <Choices label={t('Language')} value={language} onChange={(next) => { saveSettings({ language: next }); window.location.reload(); }} options={Object.entries(PRINTED).map(([id, label]) => ({ id, label }))} />
       <Heading>{t('Appearance')}</Heading>
@@ -47,8 +52,8 @@ export default function Settings() {
       <Toggle label={t('Animations')} hint={t('The Ouphe moves, and confetti falls for the winner')} checked={settings.mascot} onChange={(mascot) => set({ mascot })} />
       <Toggle label={t('Sound effects')} hint={t('When the time is up and when a round starts')} checked={settings.sound} onChange={(sound) => set({ sound })} />
       <Toggle label={t('Vibration')} checked={settings.vibrate} onChange={(vibrate) => set({ vibrate })} />
+      <div className="mt-5"><Row Icon={ShieldCheck} title={t('Privacy')} onClick={() => navigate('/privacy')} /></div>
       <p className="mt-8 text-xs text-muted-foreground text-center">Ouphe Tournaments {__VERSION__}{__BUILD__ && ` (${__BUILD__})`}</p>
-      <p className="mt-2 text-xs text-muted-foreground text-center">{t('Names, results and decklists are only used for the tournament and deleted from the server after 120 days without changes, or when the organizer deletes them.')} {t('Your location never reaches our server: only OpenStreetMap and Wizards\' locator are asked about the area.')}</p>
       <p className="mt-2 text-xs text-muted-foreground text-center">{t('Unofficial fan content, not approved by Wizards of the Coast.')}</p>
     </Page>
   );

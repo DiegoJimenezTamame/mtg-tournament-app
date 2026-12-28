@@ -1,22 +1,28 @@
-import React, { useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useEffect, useRef } from 'react';
 import { App as Phone } from '@capacitor/app';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 import { Primary } from '@/components/mtg/BottomSheet';
+import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import OuphePicture from '@/components/mtg/OuphePicture';
 import { onPhone } from '@/lib/device';
 import { still } from '@/lib/mascot';
 import { t } from '@/lib/i18n';
 import CollectorTable from '@/pages/Table';
 import { MyDecklist, TheirDecklist } from '~/pages/Decklist';
-import Home, { Shops, Tournaments } from '~/pages/Home';
+import Opening from '~/opening/Opening';
+import Home, { Shops } from '~/pages/Home';
 import New from '~/pages/New';
 import Own from '~/pages/Own';
 import Play from '~/pages/Play';
+import Played from '~/pages/Played';
+import Privacy from '~/pages/Privacy';
 import Run from '~/pages/Run';
 import Screen from '~/pages/Screen';
 import Settings from '~/pages/Settings';
 import { CardPicture, Life, Rules } from '~/pages/Tools';
+
+const Account = lazy(() => import('~/pages/Account'));   // with the login itself, which few need
 
 /** Android's back button: first an open panel, then the page before, then out of the app. */
 function BackButton() {
@@ -77,7 +83,9 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/stores" element={<Shops />} />
-          <Route path="/tournaments" element={<Tournaments />} />
+          <Route path="/played" element={<Played />} />
+          <Route path="/account" element={<Suspense fallback={<LoadingOuphe />}><Account /></Suspense>} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/rules" element={<Rules />} />
           <Route path="/card/:id" element={<CardPicture />} />
           <Route path="/play" element={<Life />} />
@@ -95,6 +103,7 @@ export default function App() {
         </Routes>
       </HashRouter>
       <Toaster />
+      <Opening words={['Ouphe', 'Tournaments']} />
     </Trouble>
   );
 }

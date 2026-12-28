@@ -3,10 +3,15 @@
 ## How it works
 - `@` is `shared` (files from Ouphe Collector), `~` is `src`. A few shared files are replaced by the ones in `src/stand`, `src/lib/i18n.js` and `src/components/ManaSymbol.jsx`; see `vite.config.js`.
 - No live connections: phones ask `tour_get` every few seconds (organizer 4 s, players and TV 8 s, never while hidden), so Supabase's limit of 200 doesn't apply.
-- No accounts. The organizer has a random key on the phone, each player one in the browser; the server keeps fingerprints. Tables can't be reached, only functions.
+- Accounts are optional. The organizer has a random key on the phone, each player one in the browser; the server keeps fingerprints. Tables can't be reached, only functions.
 - The app handles no money: entry fees are only a "paid" mark.
 - The same page does everything, so an organizer with an iPhone can use the browser.
 - **Decklists**: table `tournament_lists`, functions `tour_list_save` and `tour_list_get`. `phones` and `lists` in a tournament are added by the server and never saved.
+- **Accounts** are the ones of Ouphe Collector (the same Supabase project; `shared/lib/cloud.js` is its file). `tour_link` puts a tournament into an account, `tour_open` gives another phone of that account a secret of its own, `tour_mine` lists them. After that every phone works as before, with its secret and without the login, also offline. The login is only loaded when somebody has an account.
+- **History** (`tournament_history`) is written by the player's own phone when a tournament is over, straight into the table; row-level security keeps it private. The names of the others are left out on purpose. A removed entry stays as `{deleted: true}`, or the next look would bring it back.
+- Logging out takes the account's tournaments off the phone, unless something isn't on the server yet.
+- Sign-up emails, their templates and Google are settings of the Supabase project. "Continue with Google" appears once `googleClientId` in `shared/lib/cloudConfig.js` is filled in, and needs `googleSignIn` from the Collector's DevicePlugin.
+- **No `viewport-fit=cover`** in `index.html`: with it, recent Android draws its bars over the page.
 - **Draft seats** are `seats` in the tournament; `engine.js` has `seatDraft`, `swapSeats`, `seatRest`.
 - **Wizards' locator** has no official interface. `src/lib/near.js` asks the same addresses its web page asks. Browsers are most likely refused, so the page offers a link.
 - **Unity League** (Europe) is only a link: its terms ask for written permission before showing its events elsewhere (info@unityleague.gg). With a yes, its events could join the list in `near.js`.

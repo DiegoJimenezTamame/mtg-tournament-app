@@ -11,7 +11,7 @@
 ![React 18](https://img.shields.io/badge/React-18-0d9488?logo=react&logoColor=white)
 ![Languages](https://img.shields.io/badge/languages-11-7c3aed)
 ![Price](https://img.shields.io/badge/price-free-f59e0b)
-![No accounts](https://img.shields.io/badge/accounts-none-f59e0b)
+![Accounts](https://img.shields.io/badge/account-optional-f59e0b)
 
 [Features](#features) · [Install](#install) · [An evening at the shop](#an-evening-at-the-shop) · [Development](#development) · [Project layout](#project-layout)
 
@@ -32,6 +32,41 @@ Ouphe Tournaments is an Android app and a web page for Magic: The Gathering tour
 > The players' page is live at **[diegojimeneztamame.github.io/mtg-tournament-app](https://diegojimeneztamame.github.io/mtg-tournament-app/)**. The app is not on Google Play; see [Install](#install).
 
 ## Features
+
+### ✨ Play or organize
+
+<table>
+<tr>
+<td width="34%"><img src="docs/opening.webp" alt="The opening: the Ouphe calls up his orbs" /></td>
+<td valign="top">
+
+- **Play**: join a tournament, your matches, events and shops near you, and your history.
+- **Organize**: make tournaments, pair the rounds, and keep the clock and the standings.
+- The app opens with the side you used last, and you switch with a tap. Rules and the life counter are in both.
+- An opening with the Ouphe and his orbs. A tap skips it, and whoever scans a code goes straight in. Other Ouphe apps can use it too: [src/opening](src/opening/README.md).
+
+</td>
+</tr>
+</table>
+
+### 👤 One account for every Ouphe app
+
+<table>
+<tr>
+<td valign="top">
+
+Optional, and the same login as in Ouphe Collector. With it:
+
+- Your tournaments open on every phone.
+- Your places, results and decklists stay in your history, also after the tournament is gone.
+- You hand in a deck from Ouphe Collector with two taps.
+
+Without it, everything else works the same.
+
+</td>
+<td width="34%"><img src="docs/played.webp" alt="The history of a player" /></td>
+</tr>
+</table>
 
 ### 🏆 Tournaments
 
@@ -59,9 +94,9 @@ Ouphe Tournaments is an Android app and a web page for Magic: The Gathering tour
 <tr>
 <td valign="top">
 
-- Draws the draft tables before round 1. Everybody sees their seat and their neighbors on their own phone, and the TV shows the tables.
+- Draws the draft tables before round 1, and **shuffles the seats** as often as you like. Everybody sees their seat and their neighbors on their own phone, and the TV shows the tables.
 - Tap two people to change their places, choose the number of tables, or seat the ones who arrive late.
-- In the first round you play whoever sits across.
+- In the first round you play the person farthest from you.
 
 </td>
 <td width="34%"><img src="docs/player-draft.webp" alt="A player's seat in the draft" /></td>
@@ -190,6 +225,7 @@ Four looks and three fonts in any combination. English by default, and also Span
 ### 🔒 Privacy
 
 - The server holds only the name, deck, decklist and results that people write for a tournament.
+- An account keeps your email address, a scrambled password, which tournaments are yours and what you played, without the names of the others. Deleting it, here or in Ouphe Collector, removes everything in both apps.
 - Your location never reaches that server. Only OpenStreetMap (for the postcode) and Wizards' locator are asked about the area, and the place you choose stays on your phone.
 - Players never see who has paid, and see the names of the others' decks only at the end, and never their decklists.
 - Everything goes when the organizer deletes the tournament. Tournaments without changes for 120 days are cleaned up too.
@@ -256,7 +292,7 @@ cd android && ./gradlew assembleRelease
 
 ### Your own server
 
-Run `server/tournaments.sql` and then `server/tournaments-1.1.sql` in a Supabase project, and put its address and publishable key in `shared/lib/cloudConfig.js`.
+Run `server/tournaments.sql`, `server/tournaments-1.1.sql` and `server/tournaments-1.2.sql`, in this order, in a Supabase project, and put its address and publishable key in `shared/lib/cloudConfig.js`.
 
 ### Tests
 
@@ -275,6 +311,7 @@ src/pages/        One file per screen
 src/pages/run/    The organizer's four tabs
 src/components/   Clock, matches, standings, draft tables, QR code
 src/locales/      Translations
+src/opening/      The opening, ready to copy into other Ouphe apps
 src/stand/        Small stand-ins for parts of Ouphe Collector this app doesn't need
 shared/           Look, panels, rules, life counter and the Ouphe, from Ouphe Collector
 server/           Tables and functions of the server
@@ -292,6 +329,10 @@ test/             Tests
 | `live.js` | A tournament as players and the TV see it; the signal when time is up |
 | `api.js` | Calls to the server, codes and links |
 | `decks.js` | Decklists: Scryfall, pasted lists, checks for the format |
+| `account.js` | The Ouphe account: linking tournaments, opening them on other phones, leaving |
+| `history.js` | What a player keeps of a tournament |
+| `cloudDecks.js` | Reads the decks of Ouphe Collector |
+| `side.js` | Play or organize |
 | `near.js` | Places, events and shops |
 | `life.js` | Opens the Collector's life counter for a match |
 | `words.js` | How rounds, results and records are written |

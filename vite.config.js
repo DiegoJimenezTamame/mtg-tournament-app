@@ -24,6 +24,7 @@ export default defineConfig({
     alias: [
       { find: '@/lib/i18n', replacement: here('./src/lib/i18n.js') },
       { find: '@/components/mtg/ManaSymbol', replacement: here('./src/components/ManaSymbol.jsx') },
+      { find: '@/api/base44Client', replacement: here('./src/stand/base44Client.js') },
       { find: '@/lib/profile', replacement: here('./src/stand/profile.js') },
       { find: '@/lib/scanner', replacement: here('./src/stand/scanner.js') },
       { find: '@/lib/translate', replacement: here('./src/stand/translate.js') },

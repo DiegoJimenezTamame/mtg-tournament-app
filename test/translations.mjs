@@ -14,17 +14,17 @@ const seen = new Set();
 function walk(file) {
   if (seen.has(file)) return;
   seen.add(file);
-  traverse(parse(fs.readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['jsx'] }), {
-    CallExpression({ node }) { if (node.callee.name === 't' && node.arguments[0]?.type === 'StringLiteral') used.add(node.arguments[0].value); },
-    'ImportDeclaration|ExportNamedDeclaration'({ node }) {
-      const from = node.source?.value;
+  const follow = (from) => {
       if (!from || !/^[@~.]/.test(from) || from.startsWith('@/lib/i18n') || /\.css$/.test(from) || /^@[^/]/.test(from)) return;
-      const stand = { '@/lib/profile': 'profile', '@/lib/deckStore': 'deckStore', '@/lib/translate': 'translate', '@/lib/localStore': 'localStore', '@/lib/scanner': 'scanner' }[from];
+      const stand = { '@/lib/profile': 'profile', '@/lib/deckStore': 'deckStore', '@/lib/translate': 'translate', '@/lib/localStore': 'localStore', '@/lib/scanner': 'scanner', '@/api/base44Client': 'base44Client' }[from];
       const start = stand ? `${here}stand/${stand}` : from === '@/components/mtg/ManaSymbol' ? `${here}components/ManaSymbol` : from.startsWith('@/') ? shared + from.slice(2) : from.startsWith('~/') ? here + from.slice(2) : path.resolve(path.dirname(file), from);
       const found = ['', '.js', '.jsx'].map((end) => start + end).find((f) => fs.existsSync(f) && fs.statSync(f).isFile());
       if (!found) throw new Error(`${file}: ${from}`);
       walk(found);
-    },
+  };
+  traverse(parse(fs.readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['jsx'] }), {
+    CallExpression({ node }) { if (node.callee.type === 'Import' && node.arguments[0].type === 'StringLiteral') follow(node.arguments[0].value); if (node.callee.name === 't' && node.arguments[0]?.type === 'StringLiteral') used.add(node.arguments[0].value); },
+    'ImportDeclaration|ExportNamedDeclaration'({ node }) { follow(node.source?.value); },
   });
 }
 walk(`${here}main.jsx`);

@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogIn, Plus, QrCode } from 'lucide-react';
-import BottomSheet, { Heading } from '@/components/mtg/BottomSheet';
+import { ClipboardList, LogIn, Plus, QrCode, Swords, UserRound } from 'lucide-react';
+import BottomSheet, { Heading, Plain } from '@/components/mtg/BottomSheet';
 import OuphePicture from '@/components/mtg/OuphePicture';
 import { useToast } from '@/components/ui/use-toast';
 import { onPhone, readCode } from '@/lib/device';
 import { t } from '@/lib/i18n';
 import Main from '~/components/Main';
 import Near from '~/components/Near';
-import { Big, field, Note, Row, Second } from '~/components/Page';
+import Page, { Big, field, Note, Row, Second } from '~/components/Page';
+import { elsewhere, openFromAccount, useAccount } from '~/lib/account';
 import { readLink } from '~/lib/api';
+import { setSide, useSide } from '~/lib/side';
 import { useMine, usePlays } from '~/lib/store';
 import { crowdText, day, statusText, whatName } from '~/lib/words';
 
@@ -39,48 +41,100 @@ function Join({ onClose }) {
   );
 }
 
-const useJoining = () => { const [on, setOn] = useState(false); return [on && <Join onClose={() => setOn(false)} />, () => setOn(true)]; };
-const mineLine = (r) => `${statusText(r.state)} · ${whatName(r.state)} · ${crowdText(r.state)}${r.state.made ? ` · ${day(r.state.made)}` : ''}`;
+const SIDES = [['play', t('Play'), t('Join tournaments, see your matches, and find events near you'), Swords], ['organize', t('Organize'), t('Make tournaments, pair the rounds, and keep the clock and the standings'), ClipboardList]];
 
-/** What goes on now, and what is planned around here. */
-export default function Home() {
+/** The first thing somebody new sees. */
+const Welcome = () => (
+  <Page title={t('Ouphe Tournaments')} left={<span className="w-4" />} temper>
+    <div className="pt-6 text-center"><OuphePicture className="w-32 mx-auto" /><h2 className="title mt-5">{t('What are you here for?')}</h2></div>
+    <div className="grid gap-3 mt-6">
+      {SIDES.map(([id, title, text, Icon]) => <button key={id} onClick={() => setSide(id)} className="w-full p-5 rounded-2xl bg-secondary flex items-center gap-4 text-left"><Icon size={30} className="text-action flex-shrink-0" /><span><span className="block text-lg font-bold">{title}</span><span className="block mt-0.5 text-sm text-muted-foreground">{text}</span></span></button>)}
+    </div>
+    <Note className="mt-4 text-center">{t('You can switch at any time.')}</Note>
+  </Page>
+);
+const Switcher = ({ side }) => (
+  <div role="radiogroup" aria-label={t('Play or organize')} className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-secondary mb-4">
+    {SIDES.map(([id, title, , Icon]) => <button key={id} role="radio" aria-checked={side === id} onClick={() => setSide(id)} className={`h-11 rounded-xl text-[15px] font-semibold flex items-center justify-center gap-2 ${side === id ? 'bg-pick text-foreground' : 'text-muted-foreground'}`}><Icon size={18} /> {title}</button>)}
+  </div>
+);
+
+/** Tournaments of the account that were opened on another phone. A tap opens them here. */
+function Elsewhere({ list }) {
   const navigate = useNavigate();
-  const mine = useMine().filter((r) => r.state.status !== 'done').slice(0, 3);
-  const plays = usePlays().filter((p) => Date.now() - p.at < 16 * 60 * 60 * 1000).slice(0, 3);
-  const [sheet, join] = useJoining();
-  return (
-    <Main title={t('Ouphe Tournaments')} temper move="wave">
-      <div className="flex gap-2 pt-1"><Second onClick={join}><LogIn size={19} /> {t('Join')}</Second><Big onClick={() => navigate('/new')}><Plus size={20} /> {t('New tournament')}</Big></div>
-      {mine.length + plays.length > 0 && <Heading>{t('Going on')}</Heading>}
-      {mine.map((r) => <Row key={r.id} title={r.state.name} detail={mineLine(r)} onClick={() => navigate(`/run/${r.id}`)} />)}
-      {plays.map((p) => <Row key={p.code} title={p.title || p.code} detail={t('You play as {0}', p.name || '?')} onClick={() => navigate(`/p/${p.code}`)} />)}
-      <Heading>{t('Events near you')}</Heading>
-      <Near view="events" />
-      {sheet}
-    </Main>
-  );
+  const { toast } = useToast();
+  const [busy, setBusy] = useState('');
+  const open = async (x) => {
+    setBusy(x.code);
+    try { const to = await openFromAccount(x); if (to) navigate(to); else toast({ title: t('There is no tournament with this code.') }); } catch { toast({ title: t('No connection. Try again.') }); }
+    setBusy('');
+  };
+  const status = { signup: t('Sign-up open'), done: t('Finished') };
+  return list.map((x) => <div key={x.code + x.player} data-elsewhere className={busy === x.code ? 'opacity-50' : ''}><Row title={x.title} detail={[x.player ? t('You play as {0}', x.name || '?') : status[x.status] || t('Going on'), x.made && day(x.made), t('from your account')].filter(Boolean).join(' · ')} onClick={() => !busy && open(x)} /></div>);
 }
-export const Shops = () => <Main title={t('Shops near you')} move="search"><Near view="stores" /></Main>;
+const mineLine = (r) => `${statusText(r.state)} · ${whatName(r.state)} · ${crowdText(r.state)}${r.state.made ? ` · ${day(r.state.made)}` : ''}`;
+const Invite = ({ children }) => { const navigate = useNavigate(); return <div className="mt-6"><Row Icon={UserRound} title={t('Log in with your Ouphe account')} detail={children} onClick={() => navigate('/account')} /></div>; };
 
-export function Tournaments() {
+function PlayHome() {
   const navigate = useNavigate();
+  const [joining, setJoining] = useState(false);
+  const account = useAccount();
   const mine = useMine();
   const plays = usePlays();
-  const [sheet, join] = useJoining();
+  const recent = plays.filter((p) => Date.now() - p.at < 16 * 60 * 60 * 1000).slice(0, 3);
+  const there = elsewhere(account, mine, plays).filter((x) => x.player && x.status !== 'done').slice(0, 5);
   return (
-    <Main title={t('Tournaments')} move="sword" action={<><Second onClick={join}><LogIn size={19} /> {t('Join')}</Second><Big onClick={() => navigate('/new')}><Plus size={20} /> {t('New tournament')}</Big></>}>
-      {!mine.length && !plays.length && (
-        <div className="pt-8 text-center">
-          <OuphePicture className="w-36 mx-auto" />
-          <h2 className="title mt-6">{t('Who is playing tonight?')}</h2>
-          <Note className="mt-2 max-w-xs mx-auto">{t('Start a tournament and let people join with a QR code, or join one with its code. No accounts, nothing to pay.')}</Note>
-        </div>
-      )}
-      {mine.length > 0 && <Heading>{t('My tournaments')}</Heading>}
-      {mine.map((r) => <Row key={r.id} title={r.state.name} detail={mineLine(r)} onClick={() => navigate(`/run/${r.id}`)} />)}
-      {plays.length > 0 && <Heading>{t('Where I play')}</Heading>}
-      {plays.map((p) => <Row key={p.code} title={p.title || p.code} detail={`${p.name || p.code} · ${day(p.at)}`} onClick={() => navigate(`/p/${p.code}`)} />)}
-      {sheet}
+    <Main title={t('Ouphe Tournaments')} temper move="wave">
+      <Switcher side="play" />
+      <div className="flex"><Big onClick={() => setJoining(true)}><LogIn size={19} /> {t('Join a tournament')}</Big></div>
+      {recent.length + there.length > 0 && <Heading>{t('Going on')}</Heading>}
+      {recent.map((p) => <Row key={p.code} title={p.title || p.code} detail={t('You play as {0}', p.name || '?')} onClick={() => navigate(`/p/${p.code}`)} />)}
+      <Elsewhere list={there} />
+      <Heading>{t('Events near you')}</Heading>
+      <Near view="events" />
+      {joining && <Join onClose={() => setJoining(false)} />}
     </Main>
   );
 }
+
+function OrganizeHome() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const account = useAccount();
+  const mine = useMine();
+  const plays = usePlays();
+  const [all, setAll] = useState(false);
+  const there = elsewhere(account, mine, plays).filter((x) => !x.player);
+  const shown = all ? there : there.filter((x) => x.status !== 'done').concat(there.filter((x) => x.status === 'done').slice(0, 5));
+  const help = async () => {
+    try {
+      const read = await readCode();
+      const found = read && readLink(read);
+      if (found?.key) navigate(`/own/${found.code}/${found.key}`); else if (read) toast({ title: t('That is not the code of an organizer') });
+    } catch { toast({ title: t('The camera is not ready yet. Try again in a moment.') }); }
+  };
+  return (
+    <Main title={t('Ouphe Tournaments')} temper move="sword" action={<Big onClick={() => navigate('/new')}><Plus size={20} /> {t('New tournament')}</Big>}>
+      <Switcher side="organize" />
+      {!mine.length && !there.length ? (
+        <div className="pt-4 text-center">
+          <OuphePicture className="w-32 mx-auto" />
+          <h2 className="title mt-5">{t('Who is playing tonight?')}</h2>
+          <Note className="mt-2 max-w-xs mx-auto">{t('Start a tournament and let people join with a QR code. No account needed, nothing to pay.')}</Note>
+        </div>
+      ) : <Heading>{t('My tournaments')}</Heading>}
+      {mine.map((r) => <Row key={r.id} title={r.state.name} detail={mineLine(r)} onClick={() => navigate(`/run/${r.id}`)} />)}
+      <Elsewhere list={shown} />
+      {shown.length < there.length && <Plain className="w-full !h-12 mt-3" onClick={() => setAll(true)}>{t('Show more')}</Plain>}
+      {onPhone && <div className="mt-6"><Row Icon={QrCode} title={t('Help another organizer')} detail={t('Scan the code on the other phone, under More')} onClick={help} /></div>}
+      {!account.user && <Invite>{t('Optional. Then your tournaments open on every phone.')}</Invite>}
+    </Main>
+  );
+}
+
+export default function Home() {
+  const side = useSide();
+  if (!side) return <Welcome />;
+  return side === 'organize' ? <OrganizeHome /> : <PlayHome />;
+}
+export const Shops = () => <Main title={t('Shops near you')} move="search"><Near view="stores" /></Main>;

@@ -15,6 +15,7 @@ import Page, { Big, Field, Note, Row, Sure } from '~/components/Page';
 import Podium from '~/components/Podium';
 import Result from '~/components/Result';
 import Standings from '~/components/Standings';
+import { syncAccount } from '~/lib/account';
 import { call } from '~/lib/api';
 import { disputed, isBye, isPod, now, records, seatOf, standings } from '~/lib/engine';
 import { canStart, startLife } from '~/lib/life';
@@ -195,6 +196,10 @@ export default function Play() {
     if (rounds.current != null && state.played.length > rounds.current && me) { signal(); ouphe('hop'); if (tab !== 'mine') setParams({}, { replace: true }); }
     rounds.current = state.played.length;
   }, [state, me, tab, setParams]);
+
+  // Over: it goes into the history of whoever is logged in.
+  const over = Boolean(me && state.status === 'done');
+  useEffect(() => { if (over) syncAccount(); }, [over]);
 
   const act = useCallback(async (what, match, data = null) => {
     setBusy(true);

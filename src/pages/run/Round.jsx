@@ -89,11 +89,11 @@ function Seating({ record: { id, state } }) {
   return (
     <section data-seating>
       <h2 className="group-name mb-1">{t('Draft seats')}</h2>
-      <Note className="mb-3">{chosen ? t('Now tap who changes places with {0}.', nameIn(state)(chosen)) : t('Everybody sees their seat on their phone. Tap two people to change their places. In round 1 you play whoever sits across.')}</Note>
+      <Note className="mb-3">{chosen ? t('Now tap who changes places with {0}.', nameIn(state)(chosen)) : t('Everybody sees their seat on their phone. Tap two people to change their places. In round 1 you play the person farthest from you.')}</Note>
+      <Plain className="w-full max-w-sm mx-auto !h-12 mb-4 flex items-center justify-center gap-2" onClick={() => { update(id, (s) => seatDraft(s, tables)); setChosen(null); ouphe('shuffle'); }}><Shuffle size={17} /> {t('Shuffle the seats')}</Plain>
       <DraftTables state={state} chosen={chosen} onSeat={tap} />
       <div className="grid gap-2 mt-5 text-left">
-        <Stepper label={t('Tables')} hint={t('Changing this draws the seats again')} value={tables} onChange={(by) => { const next = Math.min(Math.max(1, Math.floor(n / 2)), Math.max(1, tables + by)); if (next !== tables) { update(id, (s) => seatDraft(s, next)); setChosen(null); } }} />
-        <Plain className="!h-12 inline-flex items-center justify-center gap-2" onClick={() => { update(id, (s) => seatDraft(s, tables)); setChosen(null); }}><Shuffle size={17} /> {t('Draw the seats again')}</Plain>
+        <Stepper label={t('Tables')} hint={t('Changing this shuffles the seats')} value={tables} onChange={(by) => { const next = Math.min(Math.max(1, Math.floor(n / 2)), Math.max(1, tables + by)); if (next !== tables) { update(id, (s) => seatDraft(s, next)); setChosen(null); } }} />
       </div>
     </section>
   );

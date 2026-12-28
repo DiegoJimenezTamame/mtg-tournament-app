@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'; import { rpc, end, raw } from './server.mjs'; import * as e from '../src/lib/engine.js';
+import assert from 'node:assert/strict'; import { admin, as, rpc, end, raw } from './server.mjs'; import * as e from '../src/lib/engine.js';
 const K = 'k'.repeat(40) + Math.random(); const tok = (n) => `token-${n}-`.padEnd(40, 'x') + K.slice(-8);
 const fails = (p, m) => assert.rejects(p, m);
 let s = { name: 'FNM', status: 'signup', structure: 'swiss', cut: 0, rounds: 3, bestOf: 3, minutes: 50, points: { win: 5, draw: 1 }, players: [{ id: 'org1', name: 'Written', deck: 'Secret', paid: true, in: 0, out: null }], played: [] };
@@ -49,4 +49,26 @@ await rpc('tour_act', { p_code: big, p_token: tok('c3'), p_do: 'drop' }); g = aw
   const n2 = tok('c' + g.state.players[1].name.slice(1)); assert.ok((await put(n2, p2, list)).ok); assert.equal((await put(n2, p2, list)).problem, 'locked');
   assert.ok((await put(K2, p1, null)).ok); assert.equal((await get(K2, p1)).list, null); }
 await rpc('tour_delete', { p_code: big, p_key: K }); assert.ok(!(await rpc('tour_get', { p_code: big })).gone); await rpc('tour_delete', { p_code: big, p_key: K2 }); assert.ok((await rpc('tour_get', { p_code: big })).gone);
+{ // Accounts: the same tournaments on another phone, and nobody else's.
+  const make = async (n) => (await admin('insert into auth.users (email, password) values ($1, $2) returning id', [`${n}${Math.random()}@x`, 'p'])).rows[0].id; const [ana, eve] = [await make('ana'), await make('eve')];
+  const K3 = 'o'.repeat(40) + Math.random(); const st = { ...s, players: [], played: [], status: 'signup', made: 5 }; const { code: n } = await rpc('tour_create', { p_key: K3, p_state: st }); const P = tok('acc'); const { player } = await rpc('tour_join', { p_code: n, p_token: P, p_name: 'Ana' });
+  await fails(rpc('tour_link', { p_code: n, p_secret: K3 }), /permission denied/); await fails(rpc('tour_mine'), /permission denied/);
+  assert.equal((await rpc('tour_link', { p_code: n, p_secret: 'q'.repeat(40) }, eve)).problem, 'unknown'); assert.equal((await rpc('tour_link', { p_code: n, p_secret: P }, eve)).problem, 'unknown'); assert.equal((await rpc('tour_link', { p_code: n, p_secret: P, p_player: 'other' }, eve)).problem, 'unknown');
+  assert.equal((await rpc('tour_open', { p_code: n, p_secret: 'e'.repeat(40) }, eve)).problem, 'gone'); assert.deepEqual(await rpc('tour_mine', {}, eve), []);
+  assert.ok((await rpc('tour_link', { p_code: n, p_secret: K3 }, ana)).ok); assert.ok((await rpc('tour_link', { p_code: n, p_secret: K3 }, ana)).ok); assert.ok((await rpc('tour_link', { p_code: n, p_secret: P, p_player: player }, ana)).ok);
+  const list = await rpc('tour_mine', {}, ana); assert.equal(list.length, 2); assert.deepEqual(list.map((x) => x.player).sort(), ['', player].sort()); assert.equal(list.find((x) => x.player).name, 'Ana');
+  const N1 = 'n'.repeat(40) + Math.random(); const N2 = 'w'.repeat(40) + Math.random();
+  assert.ok((await rpc('tour_open', { p_code: n, p_secret: N1 }, ana)).ok); assert.ok((await rpc('tour_open', { p_code: n, p_secret: N2, p_player: player }, ana)).ok);
+  const own = await rpc('tour_get', { p_code: n, p_key: N1 }); assert.equal(own.state.players[0].paid, false); assert.equal((await rpc('tour_get', { p_code: n, p_key: N2 })).state.players[0].paid, undefined);
+  assert.ok((await rpc('tour_save', { p_code: n, p_key: N1, p_version: own.version, p_state: { ...own.state, minutes: 40 } })).version); await fails(rpc('tour_save', { p_code: n, p_key: N2, p_version: own.version, p_state: st }), /not_yours/);
+  assert.equal((await rpc('tour_join', { p_code: n, p_token: N2, p_name: 'Again' })).player, player); assert.ok((await rpc('tour_list_save', { p_code: n, p_secret: N2, p_player: player, p_list: { cards: [[4, 'A', 'm']] } })).ok); assert.ok((await rpc('tour_list_get', { p_code: n, p_secret: N1, p_player: player })).list);
+  for (let i = 0; i < 24; i += 1) await rpc('tour_open', { p_code: n, p_secret: `${i}`.padStart(40, 'r') }, ana); assert.equal((await admin("select count(*)::int as c from public.tournament_keys where user_id = $1 and player = ''", [ana])).rows[0].c, 20);
+  // What was played: my own only, and not too big.
+  const put = (user, id, data) => as(user, (c) => c.query("insert into public.tournament_history (id, played_at, data) values ($1, now(), $2)", [id, data])); await put(ana, 'ABC-123', { name: 'x' }); const read = (user) => as(user, (c) => c.query('select * from public.tournament_history')).then((q) => q.rows.length);
+  assert.equal(await read(ana), 1); assert.equal(await read(eve), 0); await fails(put(ana, 'big-123', { x: 'x'.repeat(25000) }), /check/); await fails(as(eve, (c) => c.query("insert into public.tournament_history (user_id, id, played_at, data) values ($1, 'steal-1', now(), '{}')", [ana])), /row-level security/); await fails(raw('select * from public.tournament_history'), /permission denied/);
+  for (const table of ['tournament_members', 'tournament_keys']) await fails(as(ana, (c) => c.query(`select * from public.${table}`)), /permission denied/);
+  // Dropping out, and deleting the account.
+  assert.ok((await rpc('tour_act', { p_code: n, p_token: N2, p_do: 'drop' })).ok); assert.equal((await rpc('tour_mine', {}, ana)).length, 1); assert.equal((await rpc('tour_act', { p_code: n, p_token: N2, p_do: 'drop' })).problem, 'unknown');
+  await rpc('tour_open', { p_code: n, p_secret: N1 }, ana); await admin('delete from auth.users where id = $1', [ana]); await fails(rpc('tour_save', { p_code: n, p_key: N1, p_version: 1, p_state: st }), /not_yours/); assert.ok(!(await rpc('tour_get', { p_code: n, p_key: K3 })).gone); assert.equal((await admin('select count(*)::int as c from public.tournament_history where user_id = $1', [ana])).rows[0].c, 0);
+  await rpc('tour_delete', { p_code: n, p_key: K3 }); assert.ok((await rpc('tour_get', { p_code: n })).gone); console.log('accounts good'); }
 console.log('database good'); await end();

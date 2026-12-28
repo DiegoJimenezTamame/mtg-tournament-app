@@ -13,6 +13,7 @@ const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(v
 const listeners = new Set();
 const subscribe = (f) => { listeners.add(f); return () => listeners.delete(f); };
 const tell = () => listeners.forEach((f) => f());
+export const onStore = subscribe;
 
 // ---------------------------------------------------------------- my own tournaments
 // { id, key, code, version, mark, state, dirty, offline }
@@ -31,7 +32,7 @@ function put(id, changes) {
 }
 export const useRecord = (id) => useSyncExternalStore(subscribe, () => getRecord(id));
 let mine = null;
-const allMine = () => {
+export const allMine = () => {
   const now = ids.map(getRecord).filter(Boolean);
   if (!mine || mine.length !== now.length || mine.some((r, i) => r !== now[i])) mine = now;
   return mine;
@@ -63,17 +64,36 @@ export function forget(id) {
   tell();
   if (code) call('tour_delete', { p_code: code, p_key: key }).catch(() => {});
 }
+// For the account (account.js): marks, copies from another phone, and taking them off again. The server keeps its own.
+export const mark = put;
+export function addOpened(code, key, news, more = {}) {
+  const id = newId();
+  ids = [id, ...ids];
+  write(LIST, ids);
+  put(id, { id, key, code, version: news.version, mark: news.mark, dirty: false, state: news.state, ...more });
+  return id;
+}
+export function dropLocal(id) {
+  ids = ids.filter((x) => x !== id);
+  write(LIST, ids);
+  localStorage.removeItem(`ouphe_t_${id}`);
+  records.delete(id);
+  tell();
+}
+/** Sends what is waiting. Says whether something still is. */
+export async function settle() {
+  const waiting = () => ids.map(getRecord).filter((r) => r?.dirty && !r.lost && !r.state.alone);
+  waiting().forEach((r) => sync(r.id));
+  for (let i = 0; i < 24 && waiting().length; i += 1) await new Promise((done) => { setTimeout(done, 250); });
+  return waiting().length > 0;
+}
 /** Another phone of the organizer: opens the same tournament with the same rights. */
 export async function adopt(code, key) {
   const known = ids.map(getRecord).find((r) => r?.code === code);
   if (known) return known.id;
   const news = await call('tour_get', { p_code: code, p_key: key });
   if (news.gone) return null;
-  const id = newId();
-  ids = [id, ...ids];
-  write(LIST, ids);
-  put(id, { id, key, code, version: news.version, mark: news.mark, dirty: false, state: news.state });
-  return id;
+  return addOpened(code, key, news);
 }
 
 const busy = new Map();
@@ -137,6 +157,7 @@ export function useEvery(ms, f, deps) {
 // { code, token, player, name, at }
 let plays = read(PLAYS, []);
 export const usePlays = () => useSyncExternalStore(subscribe, () => plays);
+export const allPlays = () => plays;
 export const playOf = (code) => plays.find((p) => p.code === code);
 export function savePlay(code, changes) {
   const old = playOf(code) || { code, token: newKey() };
@@ -146,6 +167,14 @@ export function savePlay(code, changes) {
   tell();
   return next;
 }
+/** Like savePlay, but it doesn't move to the top. With make it is added if it isn't here. */
+export function markPlay(code, changes, make = false) {
+  if (!playOf(code)) { if (!make) return; plays = [...plays, { code, at: Date.now() }]; }
+  plays = plays.map((p) => (p.code === code ? { ...p, ...changes } : p));
+  write(PLAYS, plays);
+  tell();
+}
+export const dropPlay = (code) => { localStorage.removeItem(`ouphe_list_${code}_${playOf(code)?.player}`); forgetPlay(code); };
 export function forgetPlay(code) {
   plays = plays.filter((p) => p.code !== code);
   write(PLAYS, plays);

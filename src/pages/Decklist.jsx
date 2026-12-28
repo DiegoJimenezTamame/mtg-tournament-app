@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ClipboardPaste, Loader2, Minus, Pencil, Plus, Search, Share2, TriangleAlert } from 'lucide-react';
+import { ClipboardPaste, Layers, Loader2, Minus, Pencil, Plus, Search, Share2, TriangleAlert } from 'lucide-react';
 import BottomSheet, { Plain, Primary } from '@/components/mtg/BottomSheet';
 import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import ManaSymbol from '@/components/mtg/ManaSymbol';
@@ -10,8 +10,10 @@ import { parseDeck } from '@/lib/deckImport';
 import { t } from '@/lib/i18n';
 import { ouphe } from '@/lib/mascot';
 import { autocomplete } from '@/lib/scryfall';
-import Page, { Big, Field, field, Note, Second, Sure } from '~/components/Page';
+import Page, { Big, Field, field, Note, Row, Second, Sure } from '~/components/Page';
 import { add, boardTitle, factsOf, fromParsed, groups, listText, loadList, look, problems, saveList, total } from '~/lib/decks';
+import { useAccount } from '~/lib/account';
+import { cloudDeck, cloudDecks } from '~/lib/cloudDecks';
 import { useLive } from '~/lib/live';
 import { useSend } from '~/lib/send';
 import { playOf, sync, useRecord } from '~/lib/store';
@@ -37,6 +39,33 @@ function Paste({ onRead, onClose }) {
       <Note className="mb-2">{t('From Ouphe Collector, Arena, MTGO, Moxfield or by hand: one card in each line. It replaces what is here.')}</Note>
       <textarea value={text} onChange={(e) => { setText(e.target.value); setError(''); }} aria-label={t('Paste a list')} placeholder={'4 Lightning Bolt\n20 Mountain\n\nSideboard\n2 Smash to Smithereens'} rows={9} spellCheck={false} className={`${field} !h-auto py-3 text-sm`} />
       {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
+    </BottomSheet>
+  );
+}
+
+/** The decks somebody keeps in Ouphe Collector. */
+function FromCollector({ format, onRead, onClose }) {
+  const [decks, setDecks] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  useEffect(() => { let here = true; cloudDecks(format).then((d) => here && setDecks(d), () => here && setError(t('No connection. Try again.'))); return () => { here = false; }; }, [format]);
+  const pick = async (deck) => {
+    setBusy(deck.id);
+    setError('');
+    try {
+      const read = await cloudDeck(deck.id);
+      if (read.cards.length) { onRead({ ...read, name: deck.name }); onClose(); return; }
+      setError(t('This deck has no cards.'));
+    } catch { setError(t('Could not reach Scryfall. Check your connection and try again.')); }
+    setBusy('');
+  };
+  return (
+    <BottomSheet title={t('From Ouphe Collector')} onClose={onClose}>
+      <Note className="mb-2">{t('It replaces what is here. Your deck in Ouphe Collector stays as it is.')}</Note>
+      {error && <p role="alert" className="mb-2 text-sm text-bad">{error}</p>}
+      {!decks && !error && <Loader2 size={22} className="animate-spin mx-auto my-6" />}
+      {decks?.length === 0 && <Note className="py-6 text-center">{t('No decks in your account yet. Log in to Ouphe Collector with it, and they appear here.')}</Note>}
+      {decks?.map((d) => <div key={d.id} data-deck className={busy === d.id ? 'opacity-50' : ''}><Row title={d.name} detail={d.format} onClick={() => !busy && pick(d)} right={d.colors ? <ManaSymbol manaCost={[...d.colors].map((c) => `{${c}}`).join('')} size={14} /> : undefined} /></div>)}
     </BottomSheet>
   );
 }
@@ -77,6 +106,8 @@ function Editor({ code, secret, player, state, owner, title }) {
   const [editing, setEditing] = useState(false);
   const [board, setBoard] = useState('m');
   const [pasting, setPasting] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const { user } = useAccount();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [, known] = useState(0);
@@ -101,6 +132,7 @@ function Editor({ code, secret, player, state, owner, title }) {
   const wrong = list ? problems(list.cards, rules) : [];
   const change = (next) => { const now = { ...list, ...next }; setList(now); keepDraft(key, now); };
   const count = (name, by, where = board) => change({ cards: add(list.cards, name, where, by) });
+  const fill = ({ cards, unknown, name }) => { change({ cards, ...(name && !list.name && { name: name.slice(0, 60) }) }); if (unknown.length) toast({ title: t('Not found: {0}', unknown.join(', ')) }); };
   const hand = async () => {
     setBusy(true);
     try {
@@ -118,6 +150,7 @@ function Editor({ code, secret, player, state, owner, title }) {
   };
 
   const back = owner ? `/run/${owner}?tab=players` : `/p/${code}`;
+  const here = owner ? `/run/${owner}/deck/${player}` : `/p/${code}/deck`;
   if (failed) return <Page title={title} back={back} move="scroll" action={<Big onClick={load}>{t('Try again')}</Big>}><Note className="pt-6 text-center">{t('No connection. Try again.')}</Note></Page>;
   if (!list) return <Page title={title} back={back} move="scroll"><LoadingOuphe /></Page>;
   const locked = !owner && state.status !== 'signup' && saved;
@@ -132,7 +165,10 @@ function Editor({ code, secret, player, state, owner, title }) {
           <Field label={t('Name of the deck')} value={list.name} onChange={(e) => change({ name: e.target.value })} maxLength={60} placeholder={t('Mono-Red Burn')} />
           <div className="mt-4 mb-3"><Choices label={t('Where the card goes')} value={board} onChange={setBoard} options={[...(commander ? ['c'] : []), 'm', 's'].map((b) => ({ id: b, label: `${boardTitle(b)} ${total(list.cards, b)}` }))} /></div>
           <Finder onAdd={(name) => count(name, 1)} />
-          <Plain className="w-full !h-11 mt-2 inline-flex items-center justify-center gap-2" onClick={() => setPasting(true)}><ClipboardPaste size={17} /> {t('Paste a list')}</Plain>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <Plain className="!h-11 inline-flex items-center justify-center gap-2" onClick={() => setPasting(true)}><ClipboardPaste size={17} className="flex-shrink-0" /> <span className="truncate">{t('Paste a list')}</span></Plain>
+            <Plain aria-label={t('From Ouphe Collector')} className="!h-11 inline-flex items-center justify-center gap-2" onClick={() => (user ? setFetching(true) : navigate('/account', { state: { back: here } }))}><Layers size={17} className="flex-shrink-0" /> <span className="truncate">{t('My decks')}</span></Plain>
+          </div>
         </>
       ) : (
         <><h2 className="title">{list.name || (empty ? t('No decklist yet') : t('Decklist'))}</h2>{locked && <Note className="mt-1">{t('The tournament has started: only the organizer can change it now.')}</Note>}</>
@@ -158,7 +194,8 @@ function Editor({ code, secret, player, state, owner, title }) {
         </section>
       ))}
       {empty && editing && <Note className="mt-8 text-center">{t('Search the cards one by one, or paste a list you already have.')}</Note>}
-      {pasting && <Paste onClose={() => setPasting(false)} onRead={({ cards, unknown, name }) => { change({ cards, ...(name && !list.name && { name }) }); if (unknown.length) toast({ title: t('Not found: {0}', unknown.join(', ')) }); }} />}
+      {pasting && <Paste onClose={() => setPasting(false)} onRead={fill} />}
+      {fetching && <FromCollector format={state.format} onClose={() => setFetching(false)} onRead={fill} />}
       {asking && <Sure title={t('Hand it in like this?')} text={wrong.slice(0, 4).join('. ')} yes={owner ? t('Save') : t('Hand in the decklist')} onYes={hand} onClose={() => setAsking(false)} />}
     </Page>
   );

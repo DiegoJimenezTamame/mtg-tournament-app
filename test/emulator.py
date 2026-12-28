@@ -42,7 +42,14 @@ def sees(pattern, tries=12):
 def icons(): return re.findall(rf'{APP}/(\S+)', sh(f'cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER {APP}'))
 
 say(adb('install', '-r', apk)); say(re.findall(r'version(?:Code|Name)=\S+', sh(f'dumpsys package {APP}'))[:2]); say('icon', icons())
-sh('settings put global hide_error_dialogs 1'); time.sleep(20); sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1'); time.sleep(3); shot('opening'); time.sleep(15); shot('opened'); why(); sees('Events near you', 20); shot('home')
+sh('settings put global hide_error_dialogs 1'); time.sleep(20); sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1'); time.sleep(3); shot('opening'); time.sleep(15); shot('opened'); why(); sees('What are you here for\\?', 20); shot('welcome')
+# Android's own bars may not cover anything: the page has to be between them.
+tap('Play( .*)?'); sees('Events near you'); shot('home')
+def edges():
+    web = [list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())) for n in nodes() if 'class="android.webkit.WebView"' in n]
+    w, h = map(int, re.search(r'(\d+)x(\d+)', sh('wm size')).groups()); say('page', web[:1], 'screen', w, h)
+    if not (web and web[0][1] >= 40 and web[0][3] <= h - 20): failed.append('the page lies under the bars')
+edges()
 # What is around: the only place where Wizards' real answer can be seen. Their server may refuse, so this is only noted.
 def write(text):
     box = next((n for n in nodes() if 'class="android.widget.EditText"' in n), None)
@@ -54,7 +61,7 @@ tap('Choose where'); tap('Use my location'); time.sleep(3); shot('permission'); 
 tap("(?i)don.*t allow", 3); time.sleep(3); shot('near-zip'); sees('ZIP or postcode'); write('10001'); no_keyboard(); tap('Show what is around'); time.sleep(12); shot('near')
 say('EVENTS', texts()[:60]); tap('Shops'); time.sleep(6); shot('shops'); say('SHOPS', texts()[:60]); say(adb('logcat', '-d', '-s', 'Capacitor/Console')[-1500:])
 tap('Rules'); sees('For organizers and judges'); shot('rules'); tap('Life'); sees('Starting life'); shot('life'); tap('Home')
-tap('New tournament'); sees('What is played'); shot('new'); tap('Create')
+tap('Organize'); sees('Who is playing tonight\\?'); shot('organize'); tap('New tournament'); sees('What is played'); shot('new'); tap('Create')
 code = sees('[A-HJ-KM-NP-Z2-9]{6}', 20); shot('signup')   # this comes from the real server
 tap('Players')
 write('')
@@ -65,6 +72,6 @@ tap('Round'); tap('Pair the first round'); sees('Start the clock'); shot('round'
 tap('.*Ana.*Bruno.*|.*Bruno.*Ana.*', 3) or tap('Ana'); sees('Extra time'); shot('match'); tap('Ana 2–0'); tap('Finish the tournament'); tap('Finish'); time.sleep(2); shot('end'); sees('Podium|Result')
 tap('More'); sh('input swipe 500 1600 500 600'); tap('Delete'); time.sleep(1); shot('delete'); p = [n for n in nodes() if 'text="Delete"' in n]; b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', p[-1]).groups())) if p else None
 if b: sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
-time.sleep(2); tap('Home'); sees('Events near you')
+time.sleep(2); sees('Who is playing tonight\\?')
 sh('input keyevent BACK'); time.sleep(2); say('back leaves the app', APP not in sh('dumpsys activity activities | grep ResumedActivity'))
 say('FAILED', failed); why(); sys.exit(bool(failed))

@@ -13,12 +13,14 @@ URL = 'http://localhost:4300/mtg-tournament-app/'
 errors = []
 
 def api(route):
-    r = route.request
-    head = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json'}
+    """Supabase, played by test/server.mjs."""
+    r = route.request; u = urllib.parse.urlparse(r.url)
+    head = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json'}
     if r.method == 'OPTIONS': return route.fulfill(status=204, headers=head)
+    ask = urllib.request.Request('http://127.0.0.1:5555' + u.path + ('?' + u.query if u.query else ''), (r.post_data or '').encode() if r.method != 'GET' else None, {'content-type': 'application/json', 'authorization': r.headers.get('authorization', '')}, method=r.method)
     try:
-        with urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:5555/' + r.url.split('/')[-1], r.post_data.encode(), {'content-type': 'application/json'})) as a: route.fulfill(status=200, headers=head, body=a.read().decode())
-    except urllib.error.HTTPError as e: route.fulfill(status=400, headers=head, body=e.read().decode())
+        with urllib.request.urlopen(ask) as a: route.fulfill(status=200, headers=head, body=a.read().decode())
+    except urllib.error.HTTPError as e: route.fulfill(status=e.code, headers=head, body=e.read().decode())
 
 COSTS = {'Lightning Bolt': ('{R}', 'Instant', 'Lightning Bolt deals 3 damage to any target.'), 'Mountain': ('', 'Basic Land — Mountain', '({T}: Add {R}.)'), 'Goblin Guide': ('{R}', 'Creature — Goblin Scout', 'Haste'), 'Smash to Smithereens': ('{1}{R}', 'Instant', 'Destroy target artifact.'), 'Black Lotus': ('{0}', 'Artifact', '')}
 def card(name):
@@ -39,12 +41,13 @@ def outside(route):
     else: return route.abort()
     route.fulfill(status=200, headers={**head, 'content-type': 'application/json'}, body=json.dumps(a))
 
-def phone(browser, who, width=390, height=780, hash_='', scale=2, **settings):
+def phone(browser, who, width=390, height=780, hash_='', scale=2, side='organize', opening=False, **settings):
     c = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=scale, has_touch=True, locale='en-GB')
-    c.route('**/rest/v1/rpc/**', api); c.route(re.compile('scryfall|nominatim|tabletop.wizards'), outside)
+    c.route(re.compile('supabase'), api); c.route(re.compile('scryfall|nominatim|tabletop.wizards'), outside); c.route(re.compile('pwnedpasswords'), lambda r: r.fulfill(status=200, headers={'access-control-allow-origin': '*'}, body='0000:1'))
+    c.add_init_script(f"if(!localStorage.ouphe_side&&{json.dumps(side)})localStorage.ouphe_side={json.dumps(side)}" + ('' if opening else ";sessionStorage.ouphe_opened='1'"))
     if settings: c.add_init_script("if(!localStorage.ouphe_settings)localStorage.ouphe_settings=" + repr(__import__('json').dumps(settings)))
     p = c.new_page(); p.set_default_timeout(15000)
-    p.on('pageerror', lambda e: errors.append(f'{who}: {e}')); p.on('console', lambda m: m.type == 'error' and 'ERR_' not in m.text and errors.append(f'{who}: {m.text}'))
+    p.on('pageerror', lambda e: errors.append(f'{who}: {e}')); p.on('console', lambda m: m.type == 'error' and 'ERR_' not in m.text and 'status of 4' not in m.text and errors.append(f'{who}: {m.text}'))
     p.goto(URL + hash_); p.who = who; return p
 def shot(p, name): p.wait_for_timeout(1500); p.screenshot(path=f'{SHOTS}/{name}.png')
 def tap(p, text, exact=True): p.get_by_role('button', name=text, exact=exact).first.click()
@@ -52,7 +55,7 @@ def sees(p, text, ms=15000): expect(p.get_by_text(text).first).to_be_visible(tim
 def tab(p, name): p.locator('nav').get_by_role('button', name=name).click()
 
 def evening(browser):
-    boss = phone(browser, 'organizer'); sees(boss, 'Events near you'); shot(boss, 'home-empty')
+    boss = phone(browser, 'organizer'); sees(boss, 'Who is playing tonight?'); shot(boss, 'home-empty')
     tap(boss, 'New tournament'); boss.get_by_label('Name', exact=True).fill('Friday at the Guildhall')
     boss.get_by_role('radio', name=re.compile('^Draft or cube')).click(); boss.get_by_role('radio', name='Cube', exact=True).click(); boss.get_by_role('radio', name=re.compile('^Constructed')).click(); boss.get_by_role('radio', name='Pioneer', exact=True).click(); boss.get_by_role('radio', name=re.compile('^Swiss and playoffs')).click(); boss.get_by_role('radio', name='Top 2', exact=True).click()
     boss.get_by_label('Entry fee').fill('5 €'); boss.locator('main').evaluate('e=>e.scrollTo(0,0)'); shot(boss, 'new'); tap(boss, 'Create')
@@ -149,14 +152,14 @@ def decklists(browser):
     p.get_by_role('button', name=re.compile('^Life counter')).click(); p.wait_for_url(re.compile('play/table')); sees(p, 'Ana'); shot(p, 'life'); tap(p, 'Game menu'); tap(p, 'Rules of a card'); sees(p, 'For organizers and judges')
 
 def around(browser):
-    p = phone(browser, 'near'); p.context.grant_permissions(['geolocation']); p.context.set_geolocation({'latitude': 40.42, 'longitude': -3.7}); tap(p, 'Choose where'); p.wait_for_timeout(400); shot(p, 'near-ask'); tap(p, 'Use my location'); expect(p.get_by_label('ZIP or postcode')).to_have_value('28013'); assert p.get_by_label('Country').input_value() == 'ES'; p.get_by_role('radio', name='50 km').click(); shot(p, 'near-zip'); tap(p, 'Show what is around')
+    p = phone(browser, 'near', side='play'); p.context.grant_permissions(['geolocation']); p.context.set_geolocation({'latitude': 40.42, 'longitude': -3.7}); tap(p, 'Choose where'); p.wait_for_timeout(400); shot(p, 'near-ask'); tap(p, 'Use my location'); expect(p.get_by_label('ZIP or postcode')).to_have_value('28013'); assert p.get_by_label('Country').input_value() == 'ES'; p.get_by_role('radio', name='50 km').click(); shot(p, 'near-zip'); tap(p, 'Show what is around')
     sees(p, 'Friday Night Magic'); assert p.locator('[data-event]').count() == 12, 'no D&D'; shot(p, 'near-events'); p.get_by_role('radio', name='Modern', exact=True).click(); assert p.locator('[data-event]').count() == 4; p.locator('[data-event]').first.click(); sees(p, 'About the shop'); p.wait_for_timeout(300); shot(p, 'near-event'); tap(p, 'About the shop'); sees(p, 'Events here'); p.keyboard.press('Escape')
     p.wait_for_timeout(400); tab(p, 'Shops'); sees(p, '3 shops'); assert 'Guildhall' in p.locator('[data-store]').first.inner_text(); shot(p, 'near-shops')
     p.context.unroute(re.compile('scryfall|nominatim|tabletop.wizards')); p.context.route(re.compile('wizards'), lambda r: r.abort()); p.evaluate('localStorage.removeItem("ouphe_near")'); p.reload(); sees(p, 'let web pages in'); shot(p, 'near-blocked')
-    no = phone(browser, 'near, no permission'); tap(no, 'Choose where'); tap(no, 'Use my location'); sees(no, 'Without the permission it works too'); no.get_by_label('ZIP or postcode').fill('99999'); tap(no, 'Show what is around'); sees(no, 'wasn\'t found in this country')
+    no = phone(browser, 'near, no permission', side='play'); tap(no, 'Choose where'); tap(no, 'Use my location'); sees(no, 'Without the permission it works too'); no.get_by_label('ZIP or postcode').fill('99999'); tap(no, 'Show what is around'); sees(no, 'wasn\'t found in this country')
 
 def tools(browser):
-    p = phone(browser, 'tools'); tab(p, 'Rules'); p.get_by_label('Card', exact=True).fill('goblin'); tap(p, 'Goblin Guide'); sees(p, 'Haste'); sees(p, 'If the target is illegal'); shot(p, 'rules'); tab(p, 'Life'); sees(p, 'Starting life'); shot(p, 'life-setup'); tap(p, 'Start'); p.wait_for_url(re.compile('play/table')); shot(p, 'life-table')
+    p = phone(browser, 'tools', side='play'); tab(p, 'Rules'); p.get_by_label('Card', exact=True).fill('goblin'); tap(p, 'Goblin Guide'); sees(p, 'Haste'); sees(p, 'If the target is illegal'); shot(p, 'rules'); tab(p, 'Life'); sees(p, 'Starting life'); shot(p, 'life-setup'); tap(p, 'Start'); p.wait_for_url(re.compile('play/table')); shot(p, 'life-table')
 
 def pods(browser):
     boss = phone(browser, 'pods', skin='teal'); tap(boss, 'New tournament'); boss.get_by_role('radio', name=re.compile('^Commander')).click(); boss.get_by_role('switch').first.click(); tap(boss, 'Create'); sees(boss, 'Everything stays on this phone'); tab(boss, 'Players')
@@ -189,6 +192,37 @@ def crowd(browser):
     tv = phone(browser, 'big tv', 1920, 1080, f'#/screen/{code}', 1); sees(tv, 'matches still playing'); shot(tv, 'tv-crowd')
     tab(boss, 'More'); tap(boss, 'Delete'); boss.get_by_role('dialog').get_by_role('button', name='Delete').click()
 
+def sides(browser):
+    """The opening, the first question, and changing sides."""
+    p = phone(browser, 'new here', side=None, opening=True); expect(p.locator('[data-opening]')).to_be_visible(); p.wait_for_timeout(2600); p.screenshot(path=f'{SHOTS}/opening.png'); expect(p.locator('[data-opening]')).to_have_count(0, timeout=20000); sees(p, 'What are you here for?'); shot(p, 'welcome'); p.reload(); assert p.locator('[data-opening]').count() == 0
+    p.get_by_role('button', name=re.compile('^Play')).click(); sees(p, 'Events near you'); assert p.locator('nav button').all_inner_texts() == ['Home', 'Shops', 'History', 'Rules', 'Life']; shot(p, 'play-home'); p.get_by_role('radio', name='Organize').click(); sees(p, 'Who is playing tonight?'); assert p.locator('nav button').all_inner_texts() == ['Tournaments', 'Rules', 'Life']; shot(p, 'organize-home'); p.reload(); sees(p, 'Who is playing tonight?')
+    q = phone(browser, 'with a code', side=None, opening=True, hash_='#/ABCDEF'); assert q.locator('[data-opening]').count() == 0; sees(q, 'There is no tournament with this code')
+    s = phone(browser, 'skips it', side='play', opening=True); s.locator('[data-opening]').click(); expect(s.locator('[data-opening]')).to_have_count(0, timeout=800)
+
+def account(browser):
+    """One account on two phones: tournaments, history, decks of the Collector, and deleting it."""
+    mail = f'ana{os.getpid()}@example.com'; word = 'a long sentence 42'
+    one = phone(browser, 'one'); tap(one, 'New tournament'); one.get_by_role('radio', name='Modern', exact=True).click(); one.get_by_role('switch', name=re.compile('Decklist required')).click(); tap(one, 'Create'); code = one.locator('[data-code]').inner_text(); tap(one, 'Back')   # made before the account
+    one.get_by_role('button', name=re.compile('^Log in with your Ouphe')).click(); shot(one, 'login'); tap(one, 'Create an account'); one.get_by_label('Email').fill(mail); one.get_by_label('Password', exact=True).fill('short'); tap(one, 'Create account'); sees(one, 'at least 10 characters'); one.get_by_label('Password', exact=True).fill(word); tap(one, 'Create account'); sees(one, f'We sent a code to {mail}'); shot(one, 'email-code')
+    one.get_by_label('Code from the email').fill('111111'); tap(one, 'Continue'); sees(one, 'wrong or too old'); one.get_by_label('Code from the email').fill('123456'); tap(one, 'Continue'); expect(one.locator('[data-email]')).to_have_text(mail); shot(one, 'account')
+    uid = one.evaluate('JSON.parse(localStorage.ouphe_account).id'); one.wait_for_function("Object.keys(localStorage).some(k => k.startsWith('ouphe_t_') && JSON.parse(localStorage[k]).user)")
+    sql = lambda text: urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:5555/admin', json.dumps({'sql': text}).encode(), {'content-type': 'application/json'})).read()
+    deck = '11111111-1111-1111-1111-111111111111'
+    sql(f"insert into public.records (user_id, kind, id, data) values ('{uid}', 'Deck', '{deck}', '{{\"name\": \"My Burn\", \"format\": \"Modern\", \"colors\": \"R\"}}'), ('{uid}', 'Deck', gen_random_uuid(), '{{\"name\": \"Folder\", \"is_folder\": true}}')" + ''.join(f", ('{uid}', 'DeckCard', gen_random_uuid(), '{{\"deck_id\": \"{deck}\", \"card_name\": \"{n}\", \"quantity\": {q}, \"board\": \"{b}\"}}')" for n, q, b in (('Lightning Bolt', 4, 'main'), ('Mountain', 56, 'main'), ('Goblin Guide', 4, 'maybe'))))
+    # the other phone: a wrong password, then the same tournaments
+    two = phone(browser, 'two', side='play'); two.goto(URL + '#/account'); two.get_by_label('Email').fill(mail); two.get_by_label('Password', exact=True).fill('wrong password'); tap(two, 'Log in'); sees(two, 'Wrong email or password'); two.get_by_label('Password', exact=True).fill(word); tap(two, 'Log in'); expect(two.locator('[data-email]')).to_have_text(mail); tap(two, 'To my tournaments'); two.get_by_role('radio', name='Organize').click(); two.locator('[data-elsewhere]').first.click(); expect(two.locator('[data-code]')).to_have_text(code)
+    # she also plays in it, with a deck she keeps in the Collector
+    two.goto(URL + f'#/{code}'); two.get_by_label('Your name').fill('Ana'); tap(two, 'Join'); tap(two, 'Write my decklist'); tap(two, 'From Ouphe Collector'); sees(two, 'My Burn'); assert two.locator('[data-deck]').count() == 1; two.wait_for_timeout(400); shot(two, 'my-decks'); two.get_by_text('My Burn').click(); sees(two, 'Legal in Modern'); assert two.get_by_text('Goblin Guide').count() == 0; tap(two, 'Hand in the decklist'); sees(two, 'Handed in')
+    bo = phone(browser, 'Bo', hash_=f'#/{code}'); bo.get_by_label('Your name').fill('Bo'); tap(bo, 'Join'); sees(bo, 'You are in')
+    one.goto(URL + '#/'); one.get_by_text('Modern,').first.click(); sees(one, '2 players'); tap(one, 'Pair the first round'); one.get_by_role('dialog').get_by_role('button', name='Pair the first round').click(); sees(two, 'You play against'); tap(two, 'Ana 2–0'); sees(two, 'You won 2–0'); one.wait_for_timeout(6000); sees(one, '0–2') if one.get_by_text('0–2').count() else sees(one, '2–0'); one.wait_for_timeout(500); tap(one, 'Finish the tournament'); one.get_by_role('dialog').get_by_role('button', name='Finish').click(); sees(two, 'You finished in place')
+    two.goto(URL + '#/played'); expect(two.locator('[data-totals]')).to_contain_text('100 %', timeout=20000); shot(two, 'played'); two.get_by_text('My Burn').click(); sees(two, 'Place 1 of 2'); sees(two, 'Instants (4)'); assert two.get_by_role('dialog').get_by_text('Bo', exact=True).count() == 0; two.wait_for_timeout(400); shot(two, 'played-detail'); two.keyboard.press('Escape'); two.wait_for_timeout(400)
+    # the history outlives the tournament and this phone
+    one.wait_for_timeout(1000); tab(one, 'More'); tap(one, 'Delete'); one.get_by_role('dialog').get_by_role('button', name='Delete').click(); two.goto(URL + '#/account'); two.get_by_role('button', name=re.compile('^Log out')).click(); sees(two, 'Log in'); expect(two.locator('[data-email]')).to_have_count(0); assert two.evaluate("localStorage.ouphe_playing") == '[]'; assert two.evaluate("Object.keys(localStorage).filter(k => k.startsWith('ouphe_t_') || k.startsWith('ouphe_account')).length") == 0
+    three = phone(browser, 'three', side='play'); three.goto(URL + '#/account'); three.get_by_label('Email').fill(mail); three.get_by_label('Password', exact=True).fill(word); tap(three, 'Log in'); expect(three.locator('[data-email]')).to_be_visible(); three.goto(URL + '#/played'); three.get_by_text('My Burn').click(); tap(three, 'Remove'); three.get_by_role('dialog').last.get_by_role('button', name='Remove').click(); sees(three, 'appear here once they are over'); three.reload(); three.wait_for_timeout(2500); sees(three, 'appear here once they are over')
+    # a new password with a code, and the end of the account
+    three.goto(URL + '#/account'); three.get_by_role('button', name=re.compile('^Log out')).click(); tap(three, 'Forgot password?'); three.get_by_label('Email').fill(mail); tap(three, 'Send the code'); three.get_by_label('Code from the email').fill('123456'); tap(three, 'Continue'); three.get_by_label('New password').fill(word + '!'); tap(three, 'Set new password'); expect(three.locator('[data-email]')).to_be_visible()
+    tap(three, 'Delete Account'); three.wait_for_timeout(400); shot(three, 'delete-account'); three.get_by_label('Your password').fill('no'); tap(three, 'Delete account for good'); sees(three, 'Wrong password'); three.get_by_label('Your password').fill(word + '!'); tap(three, 'Delete account for good'); sees(three, 'Your account is deleted'); assert three.evaluate('localStorage.ouphe_account') is None
+
 def settings(browser):
     p = phone(browser, 'settings', hash_='#/settings'); shot(p, 'settings'); p.get_by_role('button', name=re.compile('Customize')).click(); shot(p, 'ouphe'); p.get_by_role('radio', name='Colors').click(); p.get_by_role('radio', name='Izzet').click(); p.go_back(); sees(p, 'Izzet')
     p.get_by_role('radio', name='Español').click(); p.wait_for_timeout(2500); shot(p, 'settings-es')
@@ -196,7 +230,7 @@ def settings(browser):
 if __name__ == '__main__':
     with sync_playwright() as w:
         b = w.chromium.launch()
-        for part in (evening, draft, giant, decklists, around, tools, pods, knockout, crowd, settings):
+        for part in (sides, account, evening, draft, giant, decklists, around, tools, pods, knockout, crowd, settings):
             if len(sys.argv) > 2 and part.__name__ not in sys.argv[2:]: continue
             part(b); print(part.__name__, 'good')
         b.close()

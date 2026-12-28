@@ -99,7 +99,7 @@ export default function Screen() {
       <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4 md:gap-10 px-8 pt-3 pb-6">
         <section className="flex-1 min-h-0 min-w-0 flex flex-col order-2 md:order-1">
           <h2 className="group-name !text-[clamp(1.2rem,2.1vw,2.6rem)] mb-1 flex-shrink-0">{title}</h2>
-          <div className="flex-1 min-h-0">{signup && state.draft && state.draft.length <= 2 ? <DraftTables state={state} big size={`min(${state.draft.length > 1 ? 32 : 62}vw, 66vh)`} /> : <Board key={title} lines={lines} wide={!pairing && !signup} head={pairing || (signup && state.draft) ? t('Table') : signup ? null : <span className="flex justify-end"><Numbers list={['OMW', ...(isPods(state) ? [] : ['GW', 'OGW']), t('Points')]} /></span>} />}</div>
+          <div className="flex-1 min-h-0">{signup && state.draft && state.draft.length <= 2 ? <DraftTables state={state} big width={state.draft.length > 1 ? '29vw' : '60vw'} height={state.draft.length > 1 ? '34vh' : '52vh'} /> : <Board key={title} lines={lines} wide={!pairing && !signup} head={pairing || (signup && state.draft) ? t('Table') : signup ? null : <span className="flex justify-end"><Numbers list={['OMW', ...(isPods(state) ? [] : ['GW', 'OGW']), t('Points')]} /></span>} />}</div>
         </section>
         <aside className="order-1 md:order-2 flex-shrink-0 md:w-[27vw] flex flex-row md:flex-col items-center justify-center gap-5 md:gap-7 text-center">
           {done && <div><Crowned className="w-[clamp(110px,15vw,300px)] mx-auto md:mt-10" /><p className="title mt-3 !text-[clamp(1.3rem,2.6vw,3.2rem)]">{standings(state)[0]?.player.name}</p></div>}
