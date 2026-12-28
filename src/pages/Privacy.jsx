@@ -4,7 +4,7 @@ import Page from '~/components/Page';
 
 const PARTS = [
   [t('Without an account'), t('Your tournaments stay on this phone. What people need to follow them goes to the server: names, decks, results and decklists. It is deleted after 120 days without changes, or when the organizer deletes the tournament.')],
-  [t('With an account'), t('The server also keeps your name, your email address, a scrambled form of your password, which tournaments are yours, and what you played. It is the same account as in Ouphe Collector, in a database at Supabase in Paris. The maker of the app runs that database and can technically see what is in it, but not your password.')],
+  [t('With an account'), t('The server also keeps your name, the artwork you chose as your picture, your email address, a scrambled form of your password, which tournaments are yours, and what you played. It is the same account as in Ouphe Collector, in a database at Supabase in Paris. The maker of the app runs that database and can technically see what is in it, but not your password.')],
   [t('What you played'), t('Your history keeps your places, results and decklists until you remove them. The names of the people you played are not in it.')],
   [t('Against break-ins'), t('The login system keeps a log of logins with the time and internet address, to notice and stop break-ins.')],
   [t('Your location'), t('Your location never reaches our server: only OpenStreetMap and Wizards\' locator are asked about the area.')],

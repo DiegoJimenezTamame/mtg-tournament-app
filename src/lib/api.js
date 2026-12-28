@@ -34,10 +34,20 @@ export async function call(name, args) {
 export const newKey = () => [...crypto.getRandomValues(new Uint8Array(30))].map((n) => (n % 36).toString(36)).join('') + Date.now().toString(36);
 
 /** Where players go. Everything after # stays in the browser and never reaches the web server. */
-export const SITE = 'https://diegojimeneztamame.github.io/mtg-tournament-app/';
-export const playerLink = (code) => `${SITE}#/${code}`;
-export const ownerLink = (code, key) => `${SITE}#/own/${code}/${key}`;
-export const screenLink = (code) => `${SITE}#/screen/${code}`;
+// The repository is about to be called Ouphe-Tournaments, and its page moves with it. The page knows where it is;
+// the app looks which of the two addresses answers and remembers it.
+const PAGES = 'https://diegojimeneztamame.github.io/';
+const OLD = `${PAGES}mtg-tournament-app/`;
+const NEW = `${PAGES}Ouphe-Tournaments/`;
+let site = OLD;
+if (location.href.startsWith(PAGES)) site = location.origin + location.pathname.replace(/[^/]*$/, '');
+else {
+  try { if (localStorage.getItem('ouphe_site') === NEW) site = NEW; } catch { /* asked again below */ }
+  if (site === OLD && !location.port) fetch(`${NEW}index.html`, { cache: 'no-store' }).then((r) => { if (r.ok) { site = NEW; localStorage.setItem('ouphe_site', NEW); } }).catch(() => {});
+}
+export const playerLink = (code) => `${site}#/${code}`;
+export const ownerLink = (code, key) => `${site}#/own/${code}/${key}`;
+export const screenLink = (code) => `${site}#/screen/${code}`;
 /** What a QR code or a typed text means: { code } or { code, key }. */
 export function readLink(text) {
   const own = /#\/own\/([A-Za-z2-9]{6})\/([a-z0-9]{32,100})/.exec(text);

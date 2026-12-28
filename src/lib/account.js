@@ -39,9 +39,14 @@ export function startAccount() {
       if (user) {
         const fresh = user.id !== now.user?.id;
         if (fresh || user.email !== now.user.email) put({ user: { id: user.id, email: user.email, password: hasPassword(user) }, ...(fresh && { there: [], history: [] }) });
-        // The name goes with the account. What is written on this phone counts if the account has none yet.
-        if (fresh && user.user_metadata?.player_name) called(user.user_metadata.player_name);
-        else if (fresh && getSettings().playerName) setTimeout(() => saveName(getSettings().playerName).catch(() => {}), 0);
+        // The name and the picture go with the account. What is written on this phone counts if the account has none yet.
+        if (fresh) {
+          const { player_name: name, player_art: art } = user.user_metadata || {};
+          const own = getSettings();
+          called({ ...(name && { playerName: name }), ...(goodArt(art) && { playerArt: art }) });
+          const add = { ...(!name && own.playerName && { player_name: own.playerName }), ...(!art && own.playerArt && { player_art: own.playerArt }) };
+          if (Object.keys(add).length) setTimeout(() => toAccount(add).catch(() => {}), 0);
+        }
         if (fresh || event === 'TOKEN_REFRESHED') setTimeout(syncAccount, 0);   // supabase waits for this function
       } else if (event === 'SIGNED_OUT' && !leaving && now.user) {
         // Logged out from another phone. A tournament that is going on here must not disappear.
@@ -128,14 +133,24 @@ export async function openFromAccount({ code, player, title, name }) {
   if (news.gone) return null;
   return `/run/${addOpened(code, secret, news, { user: now.user.id, via: true })}`;
 }
-const called = (name) => { saveSettings({ playerName: name }); put({}); };
+const called = (changes) => { saveSettings(changes); put({}); };
+const goodArt = (art) => typeof art?.url === 'string' && art.url.startsWith('https://cards.scryfall.io/');
+async function toAccount(data) {
+  if (!now.user) return;
+  const { supabase, check } = await cloud();
+  check(await supabase.auth.updateUser({ data }));
+}
 export const useName = () => useSyncExternalStore(subscribe, () => getSettings().playerName || '');
 /** How somebody is called when he joins a tournament. */
 export async function saveName(name) {
-  called(name);
-  if (!now.user) return;
-  const { supabase, check } = await cloud();
-  check(await supabase.auth.updateUser({ data: { player_name: name } }));
+  called({ playerName: name });
+  await toAccount({ player_name: name });
+}
+/** The artwork somebody has as a picture: { url, card, artist } or null. */
+export const useArt = () => useSyncExternalStore(subscribe, () => getSettings().playerArt || null);
+export async function saveArt(art) {
+  called({ playerArt: art });
+  await toAccount({ player_art: art });
 }
 /** Tournaments of the account that aren't on this phone yet. */
 export function elsewhere({ there }, mine, plays) {
@@ -166,7 +181,7 @@ export async function logOut({ force = false } = {}) {
   await signOut();
   allMine().filter((r) => r.user === uid && !r.dirty).forEach((r) => dropLocal(r.id));
   allPlays().filter((p) => p.user === uid).forEach((p) => dropPlay(p.code));
-  called('');   // the next person on this phone has another name
+  called({ playerName: '', playerArt: null });   // the next person on this phone is somebody else
   put({ user: null, there: [], history: [] });
 }
 /** Deletes the account for every Ouphe app. What was made on this phone goes on without it. */

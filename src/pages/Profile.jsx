@@ -1,13 +1,12 @@
 import React, { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyRound, LogOut, Medal, Palette, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { KeyRound, LogOut, Camera, Medal, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
-import OuphePicture from '@/components/mtg/OuphePicture';
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
-import { oupheSkin } from '@/lib/oupheSkins';
+import Avatar, { AvatarSheet } from '~/components/Avatar';
 import Page, { Big, Field, Note, Row, Sure } from '~/components/Page';
-import { elsewhere, logOut, saveName, useAccount, useName } from '~/lib/account';
+import { elsewhere, logOut, saveArt, saveName, useAccount, useArt, useName } from '~/lib/account';
 import { totals } from '~/lib/history';
 import { useMine, usePlays } from '~/lib/store';
 
@@ -23,6 +22,7 @@ export default function Profile() {
   const mine = useMine();
   const made = mine.length + elsewhere(account, mine, usePlays()).filter((x) => !x.player).length;
   const name = useName();
+  const art = useArt();
   const [draft, setDraft] = useState(name);
   const [sheet, setSheet] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,12 +42,13 @@ export default function Profile() {
   return (
     <Page title={t('Profile')} move="comb">
       <div className="flex items-center gap-4 pt-1">
-        <button onClick={() => navigate('/settings?page=ouphe')} aria-label={t('Customize your Ouphe')} className="w-24 h-24 flex-shrink-0 rounded-full bg-secondary grid place-items-center overflow-hidden"><OuphePicture className="w-[72px]" /></button>
+        <button data-avatar onClick={() => setSheet('art')} aria-label={t('Change your picture')} className="relative flex-shrink-0 rounded-full"><Avatar art={art} /><span className="absolute -right-1 -bottom-1 w-9 h-9 rounded-full bg-action text-action-on ring-4 ring-background grid place-items-center"><Camera size={16} /></span></button>
         <div className="min-w-0 flex-1">
           <button data-name onClick={() => { setDraft(name); setSheet('name'); }} className="max-w-full min-h-[40px] flex items-center gap-2 text-left"><span className="title !text-[1.5rem] truncate">{name || t('Your name')}</span><Pencil size={16} className="text-action flex-shrink-0" /></button>
           {user ? <p data-email className="text-sm text-muted-foreground break-all">{user.email}</p> : <p className="text-sm text-muted-foreground">{t('Not logged in')}</p>}
         </div>
       </div>
+      {art && <p className="mt-3 text-xs text-muted-foreground">{art.card}{t(', art by {0}', art.artist)}</p>}
       {!user && (
         <section data-login className="mt-5 p-4 rounded-2xl bg-secondary">
           <p className="text-sm">{t('With an Ouphe account your tournaments open on every phone, and what you play stays with you. It is the same one as in Ouphe Collector.')}</p>
@@ -59,7 +60,6 @@ export default function Profile() {
       </div>
       <div className="mt-4">
         <Row Icon={Medal} title={t('History')} detail={user ? t('Your places, results and decklists') : t('Needs an account')} onClick={() => navigate('/played')} />
-        <Row Icon={Palette} title={t('Customize your Ouphe')} detail={oupheSkin().name} onClick={() => navigate('/settings?page=ouphe')} />
         <Row Icon={ShieldCheck} title={t('Privacy')} onClick={() => navigate('/privacy')} />
       </div>
       {user && (
@@ -70,6 +70,7 @@ export default function Profile() {
           <Row Icon={Trash2} bad title={t('Delete Account')} onClick={() => setSheet('delete')} />
         </>
       )}
+      {sheet === 'art' && <AvatarSheet art={art} onClose={close} onSave={(next) => { saveArt(next).catch(() => toast({ title: t('No connection. Your picture is saved on this phone.') })); close(); }} />}
       {sheet === 'name' && <BottomSheet title={t('Your name')} onClose={close}><form onSubmit={keep} className="grid gap-4"><Field label={t('Your name')} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={40} autoComplete="name" autoCapitalize="words" autoFocus hint={t('It is filled in when you join a tournament.')} /><Primary type="submit" className="!h-[52px] !text-base">{t('Save')}</Primary></form></BottomSheet>}
       <Suspense fallback={null}>
         {user && sheet === 'password' && <BottomSheet title={t('Change Password')} onClose={close}><Change user={user} onDone={() => { close(); toast({ title: t('Password changed'), description: t('Other devices have been logged out') }); }} /></BottomSheet>}

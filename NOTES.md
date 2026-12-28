@@ -32,4 +32,4 @@
 
 ## Look
 Slanted teal header with the Ouphe standing on it, plum background, gold for the main action. Calm; no rounded box around everything, lists with thin lines, one big action at the bottom.
-- The player's name is `playerName` in the settings and `player_name` in the metadata of the login. The profile decides it; joining only fills it in the first time, and logging out clears it.
+- The player's name is `playerName` in the settings and `player_name` in the metadata of the login. The profile decides it; joining only fills it in the first time, and logging out clears it. The picture is `playerArt` / `player_art`: { url, card, artist }, only from cards.scryfall.io.
