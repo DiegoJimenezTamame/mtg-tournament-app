@@ -48,6 +48,7 @@ let c = l.makeLeague({ name: 'C' }, 'x', 1); c = l.takeIn(c, says(event(8, names
 // Seasons
 const d = (y, m, x) => new Date(y, m - 1, x).getTime(); const q = l.periodAt('quarter', d(2026, 12, 28)); assert.deepEqual([q.from, q.to], [d(2026, 10, 1), d(2027, 1, 1) - 1]); assert.deepEqual(l.nextPeriod({ period: 'quarter', ...q }), { from: d(2027, 1, 1), to: d(2027, 4, 1) - 1 });
 assert.deepEqual(l.periodAt('year', d(2027, 3, 3)), { from: d(2027, 1, 1), to: d(2028, 1, 1) - 1 }); assert.deepEqual(l.nextPeriod({ period: 'custom', from: d(2027, 3, 20), to: d(2027, 4, 10) - 1 }), { from: d(2027, 4, 10), to: d(2027, 5, 1) - 1 });
+assert.equal(l.periodFor('quarter', d(2026, 12, 28)).from, d(2027, 1, 1), 'not a league of three days'); assert.equal(l.periodFor('quarter', d(2026, 11, 2)).from, d(2026, 10, 1)); assert.equal(l.periodFor('none', 5).from, null);
 assert.ok(l.ended({ ...s, to: 5 }, 6) && !l.ended(s, 6));
 // The calendar
 const at = (y, m, x, h = 18, n = 30) => new Date(y, m - 1, x, h, n).getTime(); let ids = 0; const mk = () => `d${(ids += 1)}`;

@@ -30,6 +30,11 @@ export function periodAt(period, at, next = false) {
   const first = Math.floor(d.getMonth() / n) * n + (next ? n : 0);
   return { from: new Date(d.getFullYear(), first, 1).getTime(), to: new Date(d.getFullYear(), first + n, 1).getTime() - 1 };
 }
+/** For a new league: this period, or the next one when most of this is over. */
+export function periodFor(period, now) {
+  const at = periodAt(period, now);
+  return at.to && at.to - now < (at.to - at.from) / 3 ? periodAt(period, now, true) : at;
+}
 /** The season after this one. Own dates keep their length. */
 export function nextPeriod({ period, from, to }) {
   if (MONTHS[period]) return periodAt(period, from, true);

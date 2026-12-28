@@ -67,7 +67,7 @@ code = sees('[A-HJ-KM-NP-Z2-9]{6}', 20); shot('signup')   # this comes from the 
 import json, urllib.request
 CLOUD = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../shared/lib/cloudConfig.js')).read()
 URL, KEY = re.search(r"url: '([^']+)'", CLOUD)[1], re.search(r"key: '([^']+)'", CLOUD)[1]
-def rpc(name, args): return json.load(urllib.request.urlopen(urllib.request.Request(f'{URL}/rest/v1/rpc/{name}', json.dumps(args).encode(), {'apikey': KEY, 'content-type': 'application/json'}), timeout=30))
+def rpc(name, args): return json.loads(urllib.request.urlopen(urllib.request.Request(f'{URL}/rest/v1/rpc/{name}', json.dumps(args).encode(), {'apikey': KEY, 'content-type': 'application/json'}), timeout=30).read() or 'null')   # some answer nothing
 def posted(): return re.findall(r'android\.(?:title|text)=String \(([^)]*)\)', sh(f'dumpsys notification --noredact | grep -A60 "pkg={APP}"'))
 sees('Get a notification\\?'); tap('Turn on'); time.sleep(3); shot('ask-news'); tap('(?i)allow', 4); time.sleep(4); say('service', 'WatchService' in sh(f'dumpsys activity services {APP}'), posted())
 def hears(what, tries=12):
@@ -113,7 +113,7 @@ tap('Players'); write('')
 for n in ('Ana', 'Bruno'): sh(f'input text {n}'); time.sleep(1); sh('input keyevent ENTER'); time.sleep(2)
 no_keyboard(); tap('Round'); tap('Pair the first round'); sees('Start the clock'); tap('.*Ana.*Bruno.*|.*Bruno.*Ana.*', 3) or tap('Ana'); sees('Extra time'); tap('Ana 2–0'); tap('Finish the tournament'); tap('Finish'); time.sleep(3)
 tap('More'); look_for('.*Table, events and statistics.*', 3); tap('.*Table, events and statistics.*'); sees('Standings'); time.sleep(2); shot('league'); tap('More'); look_for('Poster of the best.*', 3); tap('Poster of the best.*'); time.sleep(8); shot('poster'); tap('Print'); time.sleep(12); shot('print'); front = sh('dumpsys activity activities | grep ResumedActivity'); say('print screen', 'printspooler' in front, front.strip()[:160]); 'printspooler' in front or failed.append('print')
-sh('input keyevent BACK'); time.sleep(3); look_for('Photograph Ana', 4); tap('Photograph Ana'); time.sleep(8); shot('camera'); front = sh('dumpsys activity activities | grep ResumedActivity'); say('camera', front.strip()[:160]); APP in front and failed.append('no camera'); sh('input keyevent BACK'); time.sleep(3); home()
+sh('input keyevent BACK'); time.sleep(3); look_for('Photograph Ana.*', 4); tap('Photograph Ana.*'); time.sleep(8); shot('camera'); front = sh('dumpsys activity activities | grep ResumedActivity'); say('camera', front.strip()[:160]); APP in front and failed.append('no camera'); sh('input keyevent BACK'); time.sleep(3); home()
 # Somebody else's league moves a date while this phone sleeps.
 soon = int(time.time() * 1000) + 9 * 86400000; KL, KE = secrets.token_hex(20), secrets.token_hex(20)
 league = {'type': 'league', 'status': 'league', 'lid': 'emulatorlid', 'name': 'Moving League', 'made': 1, 'points': {'play': 3, 'win': 3, 'draw': 1}, 'best': 0, 'finalists': 8, 'period': 'none', 'players': [], 'played': [], 'events': [], 'same': {}, 'removed': [], 'plan': [{'id': 'one', 'at': soon, 'stamp': 1}]}
@@ -122,7 +122,7 @@ ec = rpc('tour_create', {'p_key': KE, 'p_state': {'name': 'Moving One', 'status'
 try:
     tap('Play'); tap('Join a tournament'); write(ec); no_keyboard(); tap('Join'); sees('Your name', 20); shot('join'); write('Ana'); no_keyboard(); bigger('Join'); time.sleep(3)
     if find('No, just play'): shot('consent'); tap('No, just play')
-    sees('You are in'); look_for('Moving League.*Table.*', 3); tap('Moving League.*Table.*'); sees('Next: .*', 15); shot('league-player'); time.sleep(4)
+    sees('You are in.*'); look_for('Moving League.*Table.*', 3); tap('Moving League.*Table.*'); sees('Next: .*', 15); shot('league-player'); time.sleep(4)
     league['plan'][0].update(at=soon + 86400000, was=soon, stamp=2); rpc('tour_save', {'p_code': lc, 'p_key': KL, 'p_version': 1, 'p_state': league})
     sh('input keyevent HOME'); time.sleep(2); sh('input keyevent 223'); time.sleep(3); say('job', sh(f'cmd jobscheduler run -f {APP} 4101').strip()); hears('New date'); sh('input keyevent 224'); time.sleep(2); sh('wm dismiss-keyguard'); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('league-news'); sh('cmd statusbar collapse')
 finally:

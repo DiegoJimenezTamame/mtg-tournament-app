@@ -5,7 +5,7 @@ import Stepper, { Choices } from '@/components/play/Stepper';
 import { t } from '@/lib/i18n';
 import { plannedDates, Rhythm, usualRhythm } from '~/components/LeagueCalendar';
 import Page, { Big, Field, field, Note, Toggle } from '~/components/Page';
-import { periodAt, PERIODS, POINTS } from '~/lib/league';
+import { periodFor, PERIODS, POINTS } from '~/lib/league';
 import { newLeague } from '~/lib/leagues';
 import { FORMATS, formatName, periodName, spanText } from '~/lib/words';
 
@@ -16,7 +16,7 @@ const fromField = (text, end) => { const [y, m, d] = text.split('-').map(Number)
 
 /** The rules of a league, for a new one and to change them. locked: somebody agreed while the statistics were private. */
 export function LeagueRules({ value, set, locked = false }) {
-  const setPeriod = (period) => set({ period, ...(period === 'custom' ? { from: value.from || periodAt('month', Date.now()).from, to: value.to || periodAt('quarter', Date.now()).to } : periodAt(period, Date.now())) });
+  const setPeriod = (period) => set({ period, ...(period === 'custom' ? { from: value.from || periodFor('quarter', Date.now()).from, to: value.to || periodFor('quarter', Date.now()).to } : periodFor(period, Date.now())) });
   const step = (key, label, hint) => <Stepper key={key} label={label} hint={hint} value={value.points[key]} onChange={(by) => set({ points: { ...value.points, [key]: Math.min(50, Math.max(0, value.points[key] + by)) } })} />;
   return (
     <>
@@ -50,7 +50,7 @@ export function LeagueRules({ value, set, locked = false }) {
 export default function LeagueForm() {
   const navigate = useNavigate();
   const [name, setName] = useState('');
-  const [value, setValue] = useState(() => ({ format: '', best: 0, finalists: 8, private: false, points: { ...POINTS }, period: 'quarter', ...periodAt('quarter', Date.now()) }));
+  const [value, setValue] = useState(() => ({ format: '', best: 0, finalists: 8, private: false, points: { ...POINTS }, period: 'quarter', ...periodFor('quarter', Date.now()) }));
   const [rhythm, setRhythm] = useState(() => usualRhythm(true));
   const set = (changes) => setValue((old) => ({ ...old, ...changes }));
   const usual = [value.format ? t('{0} league', formatName(value.format)) : t('League'), value.from && spanText(value, true)].filter(Boolean).join(' · ');
