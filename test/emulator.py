@@ -10,6 +10,7 @@ def sh(c): return adb('shell', c)
 def why(): say('running:', sh(f'pidof {APP}').strip() or 'no'); say('CRASHES', adb('logcat', '-d', '-b', 'crash')[-5000:]); say(adb('logcat', '-d', '-s', 'AndroidRuntime', 'Capacitor/Console', 'OupheIcon', 'ActivityManager:W')[-4000:])
 def shot(name): open(f'{out}/{name}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 def nodes():
+    if len(failed) > 3: say('FAIL stuck', failed); why(); sys.exit(1)
     if time.time() - T0 > 900: shot('too-late'); say('FAIL took too long'); why(); sys.exit(1)
     sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml')
     found = re.findall(r'<node[^>]*>', sh('cat /sdcard/ui.xml'))
@@ -22,7 +23,7 @@ def nodes():
 def texts(): return [t for n in nodes() for t in re.findall(r'(?:text|content-desc)="([^"]+)"', n)]
 def find(pattern):
     for n in nodes():
-        if re.search(rf'(text|content-desc)="({pattern})"', n):
+        if re.search(rf'(text|content-desc)="({pattern.removeprefix("(?i)")})"', n, re.I if pattern.startswith('(?i)') else 0):
             b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups()))
             if b[3] > b[1]: return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
     return None
@@ -50,7 +51,7 @@ def write(text):
 def no_keyboard():
     if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent BACK'); time.sleep(1)
 tap('Choose where'); tap('Use my location'); time.sleep(3); shot('permission'); got = texts(); say('asks for the location:', [t for t in got if 'location' in t.lower()])
-tap("Don.*t allow", 3); time.sleep(3); shot('near-zip'); sees('ZIP or postcode'); write('10001'); no_keyboard(); tap('Show what is around'); time.sleep(12); shot('near')
+tap("(?i)don.*t allow", 3); time.sleep(3); shot('near-zip'); sees('ZIP or postcode'); write('10001'); no_keyboard(); tap('Show what is around'); time.sleep(12); shot('near')
 say('EVENTS', texts()[:60]); tap('Shops'); time.sleep(6); shot('shops'); say('SHOPS', texts()[:60]); say(adb('logcat', '-d', '-s', 'Capacitor/Console')[-1500:])
 tap('Rules'); sees('For organizers and judges'); shot('rules'); tap('Life'); sees('Starting life'); shot('life'); tap('Home')
 tap('New tournament'); sees('What is played'); shot('new'); tap('Create')
