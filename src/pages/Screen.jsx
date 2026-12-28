@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import Ouphe from '@/components/mtg/Ouphe';
+import { Primary } from '@/components/mtg/BottomSheet';
 import { setTable } from '@/lib/device';
 import { t } from '@/lib/i18n';
 import Clock from '~/components/Clock';
@@ -46,20 +47,36 @@ function Board({ lines, head, wide }) {
   const columns = Math.min(fit.columns, Math.ceil(shown.length / fit.rows) || 1);
   return (
     <div className="h-full flex flex-col">
-      {head && <div className="grid gap-x-10 flex-shrink-0 text-muted-foreground text-[clamp(0.85rem,1.15vw,1.5rem)]" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>{typeof head !== 'string' ? head : Array.from({ length: columns }, (_, i) => <span key={i}>{head}</span>)}</div>}
+      {head && <div className="flex gap-10 flex-shrink-0 text-muted-foreground text-[clamp(0.85rem,1.15vw,1.5rem)]">{typeof head !== 'string' ? <div className="flex-1 min-w-0">{head}</div> : Array.from({ length: columns }, (_, i) => <span key={i} className="flex-1 min-w-0">{head}</span>)}</div>}
       <div ref={ref} className="flex-1 min-h-0 overflow-hidden">
-        <div className="grid h-full gap-x-10" style={{ gridAutoFlow: 'column', gridTemplateRows: `repeat(${fit.rows}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-          {shown.map(({ key, left, name, main, right }) => (
-            <div key={key} className={`flex items-center gap-4 min-w-0 border-b border-border/60 ${many ? 'text-[clamp(0.9rem,1.2vw,1.6rem)]' : 'text-[clamp(1rem,1.65vw,2.1rem)]'}`}>
+        <div className="flex h-full gap-10">
+          {Array.from({ length: columns }, (_, c) => <div key={c} className="flex-1 min-w-0 h-full">{shown.slice(c * fit.rows, (c + 1) * fit.rows).map(({ key, left, name, main, right }) => (
+            <div key={key} style={{ height: `${100 / fit.rows}%` }} className={`flex items-center gap-4 min-w-0 border-b border-border/60 ${many ? 'text-[clamp(0.9rem,1.2vw,1.6rem)]' : 'text-[clamp(1rem,1.65vw,2.1rem)]'}`}>
               <span className="table-card !text-[1.05em] !min-w-[2.1em] !h-[1.5em]">{left}</span>
-              <span className="flex-1 min-w-0 truncate">{many && name ? <b>{name}</b> : main}</span>
+              <span className="flex-1 min-w-0 truncate py-1">{many && name ? <b>{name}</b> : main}</span>
               {right != null && <span className="font-bold tabular-nums flex-shrink-0">{right}</span>}
             </div>
-          ))}
+          ))}</div>)}
         </div>
       </div>
       {pages > 1 && <p className="pt-2 text-center text-muted-foreground tabular-nums">{(page % pages) + 1} / {pages}</p>}
     </div>
+  );
+}
+
+/** On a TV without the code: a big field for the remote. */
+export function AskCode({ wrong }) {
+  const [code, setCode] = useState('');
+  const navigate = useNavigate();
+  const ready = /^[A-Z2-9]{6}$/.test(code);
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (ready) navigate(`/screen/${code}`); }} className="page flex flex-col items-center justify-center px-6 text-center">
+      <Ouphe section="wave" className="w-[clamp(110px,14vw,260px)]" />
+      <h1 className="title mt-5 !text-[clamp(1.5rem,3.4vw,4rem)]">{wrong ? t('There is no tournament with this code.') : t('Show it on a TV')}</h1>
+      <p className="mt-2 text-muted-foreground text-[clamp(1rem,1.6vw,1.9rem)]">{t('The organizer has the code: six letters and numbers.')}</p>
+      <input autoFocus aria-label={t('Code')} placeholder={t('Code')} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6))} autoComplete="off" autoCorrect="off" spellCheck="false" className="mt-6 w-full max-w-[12em] h-[2.2em] rounded-xl bg-field text-field-on text-center font-bold tracking-[0.2em] text-[clamp(1.5rem,3vw,3.5rem)]" />
+      <Primary type="submit" disabled={!ready} className="mt-4 w-full max-w-xs">{t('Open here')}</Primary>
+    </form>
   );
 }
 
@@ -84,7 +101,7 @@ export default function Screen() {
     return standings(state).map((r) => ({ key: r.id, left: r.place, main: <>{who(r.id)}<b>{r.player.name}</b> <span className="text-muted-foreground">{recordText(r)}</span></>, right: <Numbers list={[percent(r.omw), ...(isPods(state) ? [] : [percent(r.gw), percent(r.ogw)]), r.points]} /> }));
   }, [state, pairing]);
 
-  if (gone) return <div className="page grid place-items-center"><p className="title px-6 text-center">{t('There is no tournament with this code.')}</p></div>;
+  if (gone) return <AskCode wrong />;
   if (!state) return <LoadingOuphe />;
   const signup = state.status === 'signup';
   const done = state.status === 'done';

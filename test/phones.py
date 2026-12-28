@@ -81,6 +81,7 @@ def evening(browser):
     sees(boss, '8 players'); boss.get_by_role('switch', name='Ana: Has paid').click(); boss.get_by_role('switch', name='Gus: Has paid').click(); sees(boss, '2 paid'); shot(boss, 'players')
     gus = phone(browser, 'Gus', hash_=f'#/{code}'); tap(gus, 'Gus'); sees(gus, 'You are in, Gus!'); phones['Gus'] = gus
     tv = phone(browser, 'tv', 1280, 720, f'#/screen/{code}', 1); sees(tv, 'Scan it with your camera to join'); shot(tv, 'tv-signup')
+    remote = phone(browser, 'remote', 1280, 720, 'tv/index.html', 1); remote.get_by_label('Code').fill('aaaaaa'); remote.keyboard.press('Enter'); sees(remote, 'There is no tournament with this code.'); shot(remote, 'tv-code'); remote.get_by_label('Code').fill(code.lower()); remote.keyboard.press('Enter'); sees(remote, 'Scan it with your camera to join'); remote.context.close()
     # the second organizer
     tab(boss, 'More'); shot(boss, 'more'); boss.get_by_role('button', name=re.compile('Second organizer')).click(); link = boss.locator('[role=dialog] [data-qr]').get_attribute('data-qr'); boss.keyboard.press('Escape')
     helper = phone(browser, 'helper', hash_=link.split('/mtg-tournament-app/')[1]); helper.wait_for_url(re.compile(r'#/run/')); assert 'own' not in helper.url

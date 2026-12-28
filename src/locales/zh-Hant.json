@@ -1181,5 +1181,6 @@
  "{0}, lose 1 life": "{0}，失去1點生命",
  "{0}, one less": "{0}，減一",
  "{0}, one more": "{0}，加一",
- "{0}: can't be a commander": "{0}：不能作指揮官"
+ "{0}: can't be a commander": "{0}：不能作指揮官",
+ "Or type {0} on the TV, and there the code {1}.": "或在電視上開啟 {0}，再輸入代碼 {1}。"
 }

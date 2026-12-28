@@ -10,7 +10,9 @@ export const language = PRINTED[wanted] ? wanted : 'en';
 export const locale = LOCALES[language];
 // The shared rules page also speaks of scanning, which this app doesn't do.
 const SAID = { 'Discussion at the table? Scan or search the card to see exactly what it does, its keywords in plain words and the official rulings.': 'Discussion at the table? Search the card to see exactly what it does, its keywords in plain words and the official rulings.' };
-const texts = language === 'en' ? SAID : await FILES[`../locales/${language}.json`]().then((m) => m.default).catch(() => ({}));
+let texts = SAID;
+/** main.jsx waits for this before it loads anything that has texts. */
+export const ready = language === 'en' ? Promise.resolve() : FILES[`../locales/${language}.json`]().then((m) => { texts = m.default; }, () => {});
 document.documentElement.lang = language;
 
 /** t('Table {0}', 4) */

@@ -1181,5 +1181,6 @@
  "{0}, lose 1 life": "{0}, perder 1 vida",
  "{0}, one less": "{0}, uno menos",
  "{0}, one more": "{0}, uno más",
- "{0}: can't be a commander": "{0}: no puede ser comandante"
+ "{0}: can't be a commander": "{0}: no puede ser comandante",
+ "Or type {0} on the TV, and there the code {1}.": "O escribe {0} en la tele y, allí, el código {1}."
 }

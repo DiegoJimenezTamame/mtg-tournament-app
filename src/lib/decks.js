@@ -29,7 +29,8 @@ export async function look(names) {
     found = [];
     for (let i = 0; i < wanted.length; i += 12) {
       const query = wanted.slice(i, i + 12).map((n) => `!"${n.split(' // ')[0].replace(/"/g, '')}"`).join(' or ');
-      found.push(...await searchCards(query).then((r) => r.data, (e) => { if (e.status === 404) return []; throw e; }));
+      const more = await searchCards(query).then((r) => r.data, (e) => { if (e.status === 404) return []; throw e; });
+      found.push(...more);
     }
   }
   learn(found);

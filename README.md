@@ -277,7 +277,7 @@ In the Android app they also arrive with the screen off, while a tournament is g
 
 ### 📺 On a TV
 
-Open one link on the computer or TV of the shop: the code to join, then clock and pairings by name, then standings. Long lists turn their pages alone.
+Type `diegojimeneztamame.github.io/mtg-tournament-app/tv` in the browser of the TV or computer, then the code of the tournament. Or open the link under **More → Show it on a TV**. It works in the browsers of TVs from about 2018 on, and shows the code to join, then clock and pairings by name, then standings. Long lists turn their pages alone.
 
 <img src="docs/tv.webp" alt="Pairings and clock on a TV" width="100%" />
 

@@ -1,14 +1,4 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import '@/index.css';
-import '~/app.css';
-import '@/lib/look';
-import App from '~/App';
-import { startLeagueNews } from '~/lib/leagueNews';
-import { startLeagues } from '~/lib/leagues';
-import { startWatching } from '~/lib/watch';
+import '~/lib/old';
+import { ready } from '~/lib/i18n';
 
-startWatching();
-startLeagues();
-startLeagueNews();
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+ready.then(() => import('~/start'));   // the texts first: some are used while the files load

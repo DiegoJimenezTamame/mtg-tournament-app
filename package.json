@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node test/names.mjs && node test/translations.mjs && node test/engine.mjs && node test/news.mjs && node test/league.mjs",
-    "android": "vite build && cap sync android"
+    "android": "vite build --mode app && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.2",
@@ -37,10 +37,14 @@
     "@babel/parser": "^7.26.0",
     "@babel/traverse": "^7.26.0",
     "@capacitor/cli": "^8.7.2",
+    "@vitejs/plugin-legacy": "^6.1.2",
     "@vitejs/plugin-react": "^4.3.4",
+    "abortcontroller-polyfill": "^1.7.8",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
-    "vite": "^6.1.0"
+    "terser": "^5.51.4",
+    "vite": "^6.1.0",
+    "whatwg-fetch": "^3.6.20"
   }
 }

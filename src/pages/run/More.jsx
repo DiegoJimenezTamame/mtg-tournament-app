@@ -9,7 +9,7 @@ import HostToggle from '~/components/HostToggle';
 import Kind from '~/components/Kind';
 import Qr from '~/components/Qr';
 import ShareSheet from '~/components/ShareSheet';
-import { ownerLink, playerLink, screenLink } from '~/lib/api';
+import { ownerLink, playerLink, screenLink, tvAddress } from '~/lib/api';
 import { dropRound, finish, isBye, now, reopen, setUp, swapPlayers } from '~/lib/engine';
 import { useSend } from '~/lib/send';
 import { forget, update, useLeagues } from '~/lib/store';
@@ -117,7 +117,7 @@ export default function More({ record }) {
       <Row Icon={Trash2} bad title={t('Delete')} onClick={() => setSheet('delete')} />
 
       {sheet === 'invite' && <ShareSheet {...inviteOf(state)} code={code} link={playerLink(code)} onClose={close} />}
-      {sheet === 'tv' && <LinkSheet title={t('Show it on a TV')} text={t('Open this link on the computer or TV of the shop.')} link={screenLink(code)} onClose={close} open={() => navigate(`/screen/${code}`)} />}
+      {sheet === 'tv' && <LinkSheet title={t('Show it on a TV')} text={`${t('Open this link on the computer or TV of the shop.')} ${t('Or type {0} on the TV, and there the code {1}.', tvAddress(), code)}`} link={screenLink(code)} onClose={close} open={() => navigate(`/screen/${code}`)} />}
       {sheet === 'owner' && <LinkSheet title={t('Second organizer')} text={t('Whoever opens this link can change everything, even delete it. Only show it to someone you trust.')} link={ownerLink(code, key)} onClose={close} />}
       {sheet === 'edit' && <EditSheet id={id} state={state} onClose={close} />}
       {sheet === 'swap' && <SwapSheet id={id} state={state} onClose={close} />}

@@ -1181,5 +1181,6 @@
  "{0}, lose 1 life": "{0}、1点失う",
  "{0}, one less": "{0}、1減らす",
  "{0}, one more": "{0}、1増やす",
- "{0}: can't be a commander": "{0}：統率者にできません"
+ "{0}: can't be a commander": "{0}：統率者にできません",
+ "Or type {0} on the TV, and there the code {1}.": "またはテレビで {0} を開き、コード {1} を入力してください。"
 }

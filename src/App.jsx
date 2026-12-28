@@ -23,7 +23,7 @@ import Privacy from '~/pages/Privacy';
 import Profile from '~/pages/Profile';
 import Results from '~/pages/Results';
 import Run from '~/pages/Run';
-import Screen from '~/pages/Screen';
+import Screen, { AskCode } from '~/pages/Screen';
 import Settings from '~/pages/Settings';
 import { CardPicture, Life, Rules } from '~/pages/Tools';
 
@@ -107,6 +107,7 @@ export default function App() {
           <Route path="/run/:id/deck/:player" element={<TheirDecklist />} />
           <Route path="/p/:code/deck" element={<MyDecklist />} />
           <Route path="/p/:code" element={<Play />} />
+          <Route path="/screen" element={<AskCode />} />
           <Route path="/screen/:code" element={<Screen />} />
           <Route path="/own/:code/:key" element={<Own />} />
           <Route path="/:code" element={<Short />} />

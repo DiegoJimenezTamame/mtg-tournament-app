@@ -1181,5 +1181,6 @@
  "{0}, lose 1 life": "{0}, 생명점 1 잃기",
  "{0}, one less": "{0}, 하나 줄이기",
  "{0}, one more": "{0}, 하나 늘리기",
- "{0}: can't be a commander": "{0}: 커맨더가 될 수 없음"
+ "{0}: can't be a commander": "{0}: 커맨더가 될 수 없음",
+ "Or type {0} on the TV, and there the code {1}.": "또는 TV에서 {0}을(를) 열고 코드 {1}을(를) 입력하세요."
 }
