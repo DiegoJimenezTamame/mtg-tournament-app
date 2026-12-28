@@ -339,8 +339,9 @@ def notices(browser):
     q = ps['Bo']; q.goto(URL + '#/settings'); q.get_by_role('switch', name=re.compile('^Notifications')).scroll_into_view_if_needed(); shot(q, 'news-settings'); q.get_by_role('region', name='When I play').get_by_role('switch', name='Decklists').click(); assert q.evaluate('JSON.parse(localStorage.ouphe_settings).newsOff') == ['play-lists']; q.get_by_role('switch', name=re.compile('^Notifications')).click(); assert q.evaluate('JSON.parse(localStorage.ouphe_settings).news') is False
 
 def settings(browser):
-    p = phone(browser, 'settings', hash_='#/settings'); shot(p, 'settings'); p.get_by_role('button', name=re.compile('Customize')).click(); shot(p, 'ouphe'); p.get_by_role('radio', name='Colors').click(); p.get_by_role('radio', name='Izzet').click(); p.go_back(); sees(p, 'Izzet')
-    p.get_by_role('radio', name='Español').click(); p.wait_for_timeout(2500); shot(p, 'settings-es')
+    p = phone(browser, 'settings', hash_='#/settings'); shot(p, 'settings'); assert p.get_by_role('switch').count() == 0; tap(p, 'Notifications', exact=False); shot(p, 'settings-news'); p.go_back(); tap(p, 'Appearance', exact=False); shot(p, 'settings-look'); p.go_back(); tap(p, 'Sounds and animations', exact=False); assert p.get_by_role('switch').count() == 3; shot(p, 'settings-effects'); p.go_back(); p.get_by_role('button', name=re.compile('Customize')).click(); shot(p, 'ouphe'); p.get_by_role('radio', name='Colors').click(); p.get_by_role('radio', name='Izzet').click(); p.go_back(); sees(p, 'Izzet')
+    tap(p, 'Language', exact=False); shot(p, 'languages'); p.get_by_role('radio', name='Español').click(); p.wait_for_timeout(2500); sees(p, 'Idioma'); shot(p, 'settings-es')
+    p.evaluate("() => { localStorage.setItem('ouphe_texts_pl', JSON.stringify({ Settings: 'Ustawienia', Language: 'Język' })); }"); key = p.evaluate("() => Object.keys(localStorage).find((k) => { try { return JSON.parse(localStorage[k]).language === 'es'; } catch { return false; } })"); p.evaluate("(k) => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage[k]), language: 'pl' }))", key); p.reload(); sees(p, 'Ustawienia'); sees(p, 'Polski'); sees(p, 'Notifications')   # a language made on the phone
 
 if __name__ == '__main__':
     with sync_playwright() as w:

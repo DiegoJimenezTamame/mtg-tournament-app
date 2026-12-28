@@ -1192,5 +1192,12 @@
  "Send the link": "发送链接",
  "Copy the link": "复制链接",
  "Heads": "正面",
- "Tails": "反面"
+ "Tails": "反面",
+ "Turned on": "已开启",
+ "Turned off": "已关闭",
+ "Translating into {0}. This takes a few minutes, keep the app open.": "正在翻译成{0}。需要几分钟，请不要关闭应用。",
+ "Languages after the first {0} are translated on your phone by Google, after a download of about 30 MB.": "前 {0} 种以外的语言由 Google 在你的手机上翻译，需先下载约 30 MB。",
+ "The Android app has {0} more languages. In the browser, its own page translation helps.": "Android 应用还有 {0} 种语言。在浏览器中可以使用其自带的网页翻译。",
+ "Sounds and animations": "声音与动画",
+ "Could not translate. Check your connection.": "无法翻译。请检查连接。"
 }

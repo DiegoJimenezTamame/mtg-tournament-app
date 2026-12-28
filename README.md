@@ -9,7 +9,7 @@
 ![Android 7+](https://img.shields.io/badge/Android-7.0%2B-0d9488?logo=android&logoColor=white)
 ![Any browser](https://img.shields.io/badge/players-any%20browser-0d9488)
 ![React 18](https://img.shields.io/badge/React-18-0d9488?logo=react&logoColor=white)
-![Languages](https://img.shields.io/badge/languages-11-7c3aed)
+![Languages](https://img.shields.io/badge/languages-60-7c3aed)
 ![Price](https://img.shields.io/badge/price-free-f59e0b)
 ![Accounts](https://img.shields.io/badge/account-optional-f59e0b)
 
@@ -307,7 +307,7 @@ He stands on every page, does something different in each one and wears a crown 
 
 <img src="docs/offline.webp" alt="Plum and gold" width="24%" /> <img src="docs/pod-match.webp" alt="Teal workbench" width="24%" /> <img src="docs/knockout.webp" alt="Old card frame with the font of old Magic cards" width="24%" /> <img src="docs/ouphe.webp" alt="The wardrobe of the Ouphe" width="24%" />
 
-Four looks and three fonts in any combination. English by default, and also Spanish, French, German, Italian, Portuguese, Japanese, Korean, Russian, and Simplified and Traditional Chinese.
+Four looks and three fonts in any combination. English by default, and also Spanish, French, German, Italian, Portuguese, Japanese, Korean, Russian, and Simplified and Traditional Chinese. The Android app has 49 more, translated on the phone itself by Google, as in Ouphe Collector.
 
 ### 🔒 Privacy
 

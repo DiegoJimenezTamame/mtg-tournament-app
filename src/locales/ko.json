@@ -1192,5 +1192,12 @@
  "Send the link": "링크 보내기",
  "Copy the link": "링크 복사",
  "Heads": "앞면",
- "Tails": "뒷면"
+ "Tails": "뒷면",
+ "Turned on": "켜짐",
+ "Turned off": "꺼짐",
+ "Translating into {0}. This takes a few minutes, keep the app open.": "{0}(으)로 번역하는 중입니다. 몇 분 걸리니 앱을 열어 두세요.",
+ "Languages after the first {0} are translated on your phone by Google, after a download of about 30 MB.": "처음 {0}개 이후의 언어는 약 30 MB를 내려받은 뒤 휴대폰에서 Google이 번역합니다.",
+ "The Android app has {0} more languages. In the browser, its own page translation helps.": "Android 앱에는 언어가 {0}개 더 있습니다. 브라우저에서는 자체 페이지 번역을 이용하세요.",
+ "Sounds and animations": "소리와 애니메이션",
+ "Could not translate. Check your connection.": "번역할 수 없습니다. 연결을 확인하세요."
 }

@@ -132,4 +132,8 @@ finally:
 def delete(): tap('More'); look_for('Delete', 5); tap('Delete'); time.sleep(1); bigger('Delete')
 sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1'); time.sleep(4); home(); tap('Organize'); tap('League.*#1.*'); delete(); look_for('League · .*', 3); tap('League · .*'); delete(); sees('Who is playing tonight\\?')
 sh('input keyevent BACK'); time.sleep(2); say('back leaves the app', APP not in sh('dumpsys activity activities | grep ResumedActivity'))
+# A language that the phone translates itself: Google's download can fail for reasons of its own, so this only says what happened.
+sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1'); time.sleep(5); before = list(failed); tap('Settings'); time.sleep(2); shot('settings'); tap('Language.*'); time.sleep(2); shot('languages'); tap('Search'); write('polish'); time.sleep(1); no_keyboard(); tap('Polski'); T1 = time.time()
+while time.time() - T1 < 480 and not find('Ustawienia'): time.sleep(8)
+shot('polish'); say('POLISH', bool(find('Ustawienia')), f'{time.time() - T1:.0f} s', texts()[:24]); failed[:] = before
 say('FAILED', failed); why(); sys.exit(bool(failed))

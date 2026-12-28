@@ -1192,5 +1192,12 @@
  "Send the link": "リンクを送る",
  "Copy the link": "リンクをコピー",
  "Heads": "表",
- "Tails": "裏"
+ "Tails": "裏",
+ "Turned on": "オン",
+ "Turned off": "オフ",
+ "Translating into {0}. This takes a few minutes, keep the app open.": "{0}に翻訳しています。数分かかります。アプリを開いたままにしてください。",
+ "Languages after the first {0} are translated on your phone by Google, after a download of about 30 MB.": "最初の{0}言語以外は、約30 MBのダウンロード後、Googleがスマホ上で翻訳します。",
+ "The Android app has {0} more languages. In the browser, its own page translation helps.": "Androidアプリではさらに{0}言語が使えます。ブラウザーではページ翻訳機能をご利用ください。",
+ "Sounds and animations": "音とアニメーション",
+ "Could not translate. Check your connection.": "翻訳できませんでした。接続を確認してください。"
 }

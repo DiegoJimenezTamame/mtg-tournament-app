@@ -1192,5 +1192,12 @@
  "Send the link": "Link senden",
  "Copy the link": "Link kopieren",
  "Heads": "Kopf",
- "Tails": "Zahl"
+ "Tails": "Zahl",
+ "Turned on": "Eingeschaltet",
+ "Turned off": "Ausgeschaltet",
+ "Translating into {0}. This takes a few minutes, keep the app open.": "Übersetzung: {0}. Das dauert ein paar Minuten, lass die App offen.",
+ "Languages after the first {0} are translated on your phone by Google, after a download of about 30 MB.": "Die Sprachen nach den ersten {0} übersetzt Google auf deinem Handy, nach einem Download von etwa 30 MB.",
+ "The Android app has {0} more languages. In the browser, its own page translation helps.": "Die Android-App hat {0} weitere Sprachen. Im Browser hilft dessen eigene Seitenübersetzung.",
+ "Sounds and animations": "Töne und Animationen",
+ "Could not translate. Check your connection.": "Übersetzung nicht möglich. Prüfe deine Verbindung."
 }

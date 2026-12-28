@@ -1192,5 +1192,12 @@
  "Send the link": "Отправить ссылку",
  "Copy the link": "Скопировать ссылку",
  "Heads": "Орёл",
- "Tails": "Решка"
+ "Tails": "Решка",
+ "Turned on": "Включено",
+ "Turned off": "Выключено",
+ "Translating into {0}. This takes a few minutes, keep the app open.": "Перевод: {0}. Это займёт несколько минут, не закрывайте приложение.",
+ "Languages after the first {0} are translated on your phone by Google, after a download of about 30 MB.": "Языки после первых {0} переводит Google на вашем телефоне после загрузки около 30 МБ.",
+ "The Android app has {0} more languages. In the browser, its own page translation helps.": "В приложении для Android ещё {0} языков. В браузере поможет его собственный перевод страниц.",
+ "Sounds and animations": "Звуки и анимация",
+ "Could not translate. Check your connection.": "Не удалось перевести. Проверьте соединение."
 }
