@@ -1,0 +1,7 @@
+node_modules
+dist
+__pycache__/
+# The key that signs the app is never kept here.
+*.p12
+*.jks
+*.keystore

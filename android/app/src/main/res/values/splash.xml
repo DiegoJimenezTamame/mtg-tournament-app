@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Start screens for the palettes of the Ouphe, made by tools/make.py. -->
+<resources>
+    <style name="Splash" parent="AppTheme.NoActionBarLaunch" />
+    <style name="Splash.abzan" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_abzan_front</item></style>
+    <style name="Splash.all_five_colors" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_all_five_colors_front</item></style>
+    <style name="Splash.azorius" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_azorius_front</item></style>
+    <style name="Splash.bant" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_bant_front</item></style>
+    <style name="Splash.berry" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_berry_front</item></style>
+    <style name="Splash.black" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_black_front</item></style>
+    <style name="Splash.blue" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_blue_front</item></style>
+    <style name="Splash.boros" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_boros_front</item></style>
+    <style name="Splash.colorless" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_colorless_front</item></style>
+    <style name="Splash.dimir" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_dimir_front</item></style>
+    <style name="Splash.esper" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_esper_front</item></style>
+    <style name="Splash.foil" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_foil_front</item></style>
+    <style name="Splash.frost" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_frost_front</item></style>
+    <style name="Splash.golgari" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_golgari_front</item></style>
+    <style name="Splash.green" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_green_front</item></style>
+    <style name="Splash.grixis" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_grixis_front</item></style>
+    <style name="Splash.gruul" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_gruul_front</item></style>
+    <style name="Splash.izzet" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_izzet_front</item></style>
+    <style name="Splash.jeskai" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_jeskai_front</item></style>
+    <style name="Splash.jund" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_jund_front</item></style>
+    <style name="Splash.mardu" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_mardu_front</item></style>
+    <style name="Splash.midnight" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_midnight_front</item></style>
+    <style name="Splash.moss" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_moss_front</item></style>
+    <style name="Splash.naya" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_naya_front</item></style>
+    <style name="Splash.orzhov" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_orzhov_front</item></style>
+    <style name="Splash.rakdos" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_rakdos_front</item></style>
+    <style name="Splash.red" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_red_front</item></style>
+    <style name="Splash.selesnya" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_selesnya_front</item></style>
+    <style name="Splash.simic" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_simic_front</item></style>
+    <style name="Splash.snow" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_snow_front</item></style>
+    <style name="Splash.solid_gold" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_solid_gold_front</item></style>
+    <style name="Splash.sultai" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_sultai_front</item></style>
+    <style name="Splash.temur" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_temur_front</item></style>
+    <style name="Splash.white" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_white_front</item></style>
+    <style name="Splash.without_black" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_without_black_front</item></style>
+    <style name="Splash.without_blue" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_without_blue_front</item></style>
+    <style name="Splash.without_green" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_without_green_front</item></style>
+    <style name="Splash.without_red" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_without_red_front</item></style>
+    <style name="Splash.without_white" parent="AppTheme.NoActionBarLaunch"><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_ouphe_without_white_front</item></style>
+</resources>

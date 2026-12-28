@@ -1,0 +1,188 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Loader2, LocateFixed, MapPin, Phone, RefreshCw } from 'lucide-react';
+import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
+import LoadingOuphe from '@/components/mtg/LoadingOuphe';
+import { Choices } from '@/components/play/Stepper';
+import { onPhone } from '@/lib/device';
+import { t } from '@/lib/i18n';
+import { Field, field, Note } from '~/components/Page';
+import { countries, costText, dayOf, DAYS, distanceText, eventLink, findZip, homeCountry, inMiles, keptNear, locatorLink, lookAround, mapLink, nearPlace, radii, setNearPlace, storeLink, timeOf, whereAmI, zipAt } from '~/lib/near';
+
+const Out = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer" className="w-full min-h-[48px] px-4 rounded-xl bg-secondary text-sm font-medium inline-flex items-center justify-center gap-2 text-center">{children}</a>;
+
+/** First the permission, then the postcode, then how far. */
+function PlaceSheet({ place, onDone, onClose }) {
+  const [zip, setZip] = useState(place?.zip || '');
+  const [country, setCountry] = useState(place?.country || homeCountry());
+  const [radius, setRadius] = useState(place?.radius || 25);
+  const [step, setStep] = useState(place ? 'zip' : 'ask');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const list = useMemo(countries, []);
+  const sizes = radii(country);
+  const locate = async () => {
+    setBusy(true);
+    setNote('');
+    try {
+      const found = await zipAt(await whereAmI());
+      if (found.zip) setZip(found.zip);
+      if (list.some((c) => c.id === found.country)) setCountry(found.country);
+      if (!found.zip) setNote(t('Your postcode wasn\'t found. Write it yourself.'));
+    } catch (e) { setNote(e.denied ? t('Without the permission it works too: write your postcode.') : t('Your location wasn\'t found. Write your postcode.')); }
+    setStep('zip');
+    setBusy(false);
+  };
+  const save = async () => {
+    setBusy(true);
+    setNote('');
+    try {
+      const found = await findZip(zip.trim(), country);
+      if (found) { const next = { zip: zip.trim(), country, radius: sizes.includes(radius) ? radius : 25, ...found }; setNearPlace(next); onDone(next); return; }
+      setNote(t('That postcode wasn\'t found in this country.'));
+    } catch { setNote(t('No connection. Try again.')); }
+    setBusy(false);
+  };
+  if (step === 'ask') {
+    return (
+      <BottomSheet title={t('Where do you play?')} onClose={onClose}>
+        <Note className="mb-4">{t('Your phone asks if the app may know where you are. It is only used to look up your postcode at OpenStreetMap.')}</Note>
+        <div className="grid gap-2">
+          <Primary disabled={busy} className="!h-[52px] !text-base inline-flex items-center justify-center gap-2" onClick={locate}>{busy ? <Loader2 size={19} className="animate-spin" /> : <LocateFixed size={19} />} {t('Use my location')}</Primary>
+          <Plain className="!h-12" onClick={() => setStep('zip')}>{t('Write my postcode')}</Plain>
+        </div>
+      </BottomSheet>
+    );
+  }
+  return (
+    <BottomSheet title={t('Where do you play?')} onClose={onClose} footer={<Primary className="w-full !h-12" disabled={busy || !zip.trim()} onClick={save}>{busy ? <Loader2 size={18} className="animate-spin mx-auto" /> : t('Show what is around')}</Primary>}>
+      <div className="grid gap-4 pt-1">
+        {note && <p role="status" className="text-sm text-action">{note}</p>}
+        <Field label={t('ZIP or postcode')} value={zip} onChange={(e) => setZip(e.target.value)} maxLength={12} autoComplete="postal-code" autoCapitalize="characters" />
+        <label className="block"><span className="text-sm font-medium mb-1.5 block">{t('Country')}</span><select value={country} onChange={(e) => setCountry(e.target.value)} className={field}>{list.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+        <div><span className="text-sm font-medium mb-1.5 block">{t('How far')}</span><Choices label={t('How far')} value={sizes.includes(radius) ? radius : 25} onChange={setRadius} options={sizes.map((n) => ({ id: n, label: `${n} ${inMiles(country) ? 'mi' : 'km'}` }))} /></div>
+        <Plain disabled={busy} className="!h-11 inline-flex items-center justify-center gap-2" onClick={locate}><LocateFixed size={17} /> {t('Use my location')}</Plain>
+      </div>
+    </BottomSheet>
+  );
+}
+
+function StoreSheet({ store, events, place, onEvent, onClose }) {
+  return (
+    <BottomSheet title={store.name} tall onClose={onClose}>
+      <p className="text-sm select-text">{store.address}</p>
+      {store.distance != null && <Note className="mt-1">{t('{0} away', distanceText(store.distance, place.country))}</Note>}
+      <div className="grid grid-cols-2 gap-2 mt-4">
+        <Out href={mapLink(store)}><MapPin size={16} /> {t('Map')}</Out>
+        {store.phone && <Out href={`tel:${store.phone.replace(/[^+\d]/g, '')}`}><Phone size={16} /> {t('Call')}</Out>}
+        {store.site && <Out href={store.site}><ExternalLink size={16} /> {t('Website')}</Out>}
+        <Out href={storeLink(store)}><ExternalLink size={16} /> Wizards</Out>
+      </div>
+      <Heading>{t('Events here')}</Heading>
+      {events.length ? events.slice(0, 40).map((e) => <EventRow key={e.id} e={e} withDay onClick={() => onEvent(e)} />) : <Note>{t('None in the next {0} days.', DAYS)}</Note>}
+    </BottomSheet>
+  );
+}
+function EventSheet({ e, store, place, onStore, onClose }) {
+  return (
+    <BottomSheet title={e.name} onClose={onClose}>
+      <p className="text-lg font-bold first-letter:uppercase">{dayOf(e)}, {timeOf(e)}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{[e.format, costText(e)].filter(Boolean).join(' · ')}</p>
+      <p className="mt-3 text-[15px] font-medium">{store?.name}</p>
+      <p className="text-sm text-muted-foreground select-text">{store?.address || e.address}{store?.distance != null && ` · ${distanceText(store.distance, place.country)}`}</p>
+      {e.about && <p className="mt-3 text-sm whitespace-pre-line select-text max-h-48 overflow-y-auto">{e.about}</p>}
+      <div className="grid gap-2 mt-4">
+        <Out href={eventLink(e)}><ExternalLink size={16} /> {t('Open in Wizards\' locator')}</Out>
+        {store ? <Plain className="!h-12" onClick={onStore}>{t('About the shop')}</Plain> : <Out href={mapLink(e)}><MapPin size={16} /> {t('Map')}</Out>}
+      </div>
+    </BottomSheet>
+  );
+}
+const EventRow = ({ e, store, withDay, onClick }) => (
+  <button data-event={e.id} onClick={onClick} className="w-full min-h-[60px] py-2.5 flex items-start gap-3.5 text-left border-b border-border/60 last:border-b-0">
+    <span className="w-[52px] flex-shrink-0 font-bold tabular-nums text-action pt-px">{timeOf(e)}</span>
+    <span className="flex-1 min-w-0"><span className="block text-[15px] font-medium leading-snug">{e.name}</span><span className="block text-xs text-muted-foreground mt-0.5">{[withDay && dayOf(e), e.format, costText(e), store?.name || (!withDay && e.address)].filter(Boolean).join(' · ')}</span></span>
+  </button>
+);
+
+const PAGE = 60;
+/** Events or shops around the person's postcode. view: 'events' | 'stores' */
+export default function Near({ view }) {
+  const [place, setPlace] = useState(nearPlace);
+  const [data, setData] = useState(() => place && keptNear(place));
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [format, setFormat] = useState('');
+  const [most, setMost] = useState(PAGE);
+  const [event, setEvent] = useState(null);
+  const [store, setStore] = useState(null);
+  const load = useCallback((fresh) => {
+    if (!place) return;
+    setBusy(true);
+    setFailed(false);
+    lookAround(place, fresh).then(setData, () => setFailed(true)).finally(() => setBusy(false));
+  }, [place]);
+  useEffect(() => load(false), [load]);
+
+  const stores = useMemo(() => new Map((data?.stores || []).map((s) => [s.id, s])), [data]);
+  const events = useMemo(() => (data?.events || []).filter((e) => e.at > Date.now() - 7200000), [data]);
+  const formats = useMemo(() => { const n = new Map(); events.forEach((e) => e.format && n.set(e.format, (n.get(e.format) || 0) + 1)); return [...n].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([f]) => f); }, [events]);
+  const shown = events.filter((e) => !format || e.format === format);
+  const sheet = changing && <PlaceSheet place={place} onClose={() => setChanging(false)} onDone={(next) => { setChanging(false); setData(keptNear(next)); setFormat(''); setPlace(next); }} />;
+  const searchType = view === 'stores' ? 'stores' : 'magic-events';
+
+  if (!place) {
+    return (
+      <div className="py-4 text-center">
+        <Note className="max-w-xs mx-auto">{view === 'stores' ? t('See the shops around you that play Magic.') : t('See which Magic events the shops around you have planned.')}</Note>
+        <Primary className="mt-4 !h-[52px] !text-base inline-flex items-center justify-center gap-2 px-6" onClick={() => setChanging(true)}><MapPin size={19} /> {t('Choose where')}</Primary>
+        {sheet}
+      </div>
+    );
+  }
+  const list = view === 'stores' ? data?.stores : data?.events;
+  let last = '';
+  return (
+    <div data-near={view}>
+      <div className="flex items-center gap-1 -mr-3">
+        <button onClick={() => setChanging(true)} className="flex-1 min-w-0 min-h-[48px] flex items-center gap-2 text-left text-sm"><MapPin size={17} className="text-action flex-shrink-0" /><span className="truncate"><b>{place.zip}{place.town && ` ${place.town}`}</b>, {place.radius} {inMiles(place.country) ? 'mi' : 'km'}</span></button>
+        <button onClick={() => load(true)} disabled={busy} aria-label={t('Look again')} className="w-12 h-12 grid place-items-center text-muted-foreground"><RefreshCw size={18} className={busy ? 'animate-spin' : ''} /></button>
+      </div>
+      {!list && busy && <LoadingOuphe />}
+      {!list && !busy && (
+        <div data-blocked className="py-3">
+          <Note className="mb-3">{onPhone || !failed ? t('Wizards\' locator doesn\'t answer right now. Try again later, or open it yourself.') : t('Wizards\' locator doesn\'t let web pages in. It works in the Android app, or open it yourself.')}</Note>
+          <Out href={locatorLink(place, searchType)}><ExternalLink size={16} /> {t('Open Wizards\' locator')}</Out>
+        </div>
+      )}
+      {list && failed && <Note className="mb-2">{t('No connection. This is how it was a moment ago.')}</Note>}
+      {view === 'events' && list && (
+        <>
+          {formats.length > 1 && <div className="mb-1"><Choices label={t('Format')} value={format} onChange={(f) => { setFormat(f); setMost(PAGE); }} options={[{ id: '', label: t('All') }, ...formats.map((f) => ({ id: f, label: f }))]} /></div>}
+          {shown.slice(0, most).map((e) => { const day = dayOf(e); const head = day !== last; last = day; return <React.Fragment key={e.id}>{head && <h3 className="group-name mt-5 mb-0.5 first-letter:uppercase">{day}</h3>}<EventRow e={e} store={stores.get(e.store)} onClick={() => setEvent(e)} /></React.Fragment>; })}
+          {shown.length > most && <Plain className="w-full !h-12 mt-3" onClick={() => setMost(most + PAGE)}>{t('Show more')}</Plain>}
+          {!shown.length && <Note className="py-8 text-center">{t('No events in the next {0} days. Try a larger area.', DAYS)}</Note>}
+        </>
+      )}
+      {view === 'stores' && list && (
+        <>
+          <p className="text-sm text-muted-foreground mb-1">{list.length === 1 ? t('1 shop') : t('{0} shops', list.length)}</p>
+          {list.map((s) => {
+            const n = events.filter((e) => e.store === s.id).length;
+            return (
+              <button key={s.id} data-store={s.id} onClick={() => setStore(s)} className="w-full min-h-[64px] py-2.5 flex items-center gap-3 text-left border-b border-border/60 last:border-b-0">
+                <span className="flex-1 min-w-0"><span className="block text-[15px] font-medium leading-snug">{s.name}</span><span className="block text-xs text-muted-foreground mt-0.5">{s.address}</span>{n > 0 && <span className="block text-xs text-action mt-0.5">{n === 1 ? t('1 event') : t('{0} events', n)}</span>}</span>
+                <span className="text-sm font-bold tabular-nums flex-shrink-0">{distanceText(s.distance, place.country)}</span>
+              </button>
+            );
+          })}
+          {!list.length && <Note className="py-8 text-center">{t('No shops in this area. Try a larger one.')}</Note>}
+        </>
+      )}
+      {list && <p className="mt-6 text-xs text-muted-foreground">{t('From Wizards\' Store & Event Locator. Ask the shop before you travel far.')} {t('Postcodes: © OpenStreetMap contributors.')}</p>}
+      {sheet}
+      {store && !event && <StoreSheet store={store} place={place} events={events.filter((e) => e.store === store.id)} onEvent={setEvent} onClose={() => setStore(null)} />}
+      {event && <EventSheet e={event} store={stores.get(event.store)} place={place} onClose={() => setEvent(null)} onStore={() => { setStore(stores.get(event.store)); setEvent(null); }} />}
+    </div>
+  );
+}

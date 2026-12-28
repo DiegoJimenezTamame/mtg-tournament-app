@@ -1,0 +1,37 @@
+# Checks everything, publishes the players' page, and makes sure that the Android app builds.
+name: Check and publish
+on:
+  push: {branches: [master]}
+  pull_request:
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: 'check-${{ github.ref }}', cancel-in-progress: true}
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci && npm test && npm run build
+      - name: Publish the page
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        run: |
+          cp -r dist ../page && cd ../page && touch .nojekyll
+          git init -q -b gh-pages && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Page of ${{ github.sha }}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21, cache: gradle}
+      - run: npm ci && npm run android
+      - working-directory: android
+        run: ./gradlew --no-daemon assembleRelease

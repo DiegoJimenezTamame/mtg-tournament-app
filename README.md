@@ -1,154 +1,310 @@
+<div align="center">
 
-# ⚔️ MTG Tournament App
+<img src="public/icon.png" alt="Ouphe Tournaments logo: the Ouphe with a crown" width="180" />
 
-**MTG Tournament App** is a web application built with **React.js**, **JavaScript**, and **Firebase**. It helps players and organizers of **Magic: The Gathering** events run tournaments efficiently with features like Swiss-style pairings, match result tracking, live standings, and persistent data storage.
+# Ouphe Tournaments
 
-> 🚧 The app is still in active development. Some features are experimental and subject to change.
+**Run a Magic tournament from your phone. Players scan a code and install nothing.**
 
----
+![Android 7+](https://img.shields.io/badge/Android-7.0%2B-0d9488?logo=android&logoColor=white)
+![Any browser](https://img.shields.io/badge/players-any%20browser-0d9488)
+![React 18](https://img.shields.io/badge/React-18-0d9488?logo=react&logoColor=white)
+![Languages](https://img.shields.io/badge/languages-11-7c3aed)
+![Price](https://img.shields.io/badge/price-free-f59e0b)
+![No accounts](https://img.shields.io/badge/accounts-none-f59e0b)
 
-## ✨ Features
+[Features](#features) · [Install](#install) · [An evening at the shop](#an-evening-at-the-shop) · [Development](#development) · [Project layout](#project-layout)
 
-- 🧑‍🤝‍🧑 **Player Registration** – Add players with names and deck info
-- 🏁 **Tournament Setup** – Define tournament name and number of rounds
-- 🔁 **Swiss Pairings** – Automatic pairings based on standings
-- 🎯 **Result Entry** – Input win/loss/draw match results
-- 📊 **Live Standings** – Automatically updated leaderboard after every round
-- 🔄 **Round Management** – Start and close rounds, auto-progress rounds
-- ☁️ **Firebase Integration** – Syncs tournament data to the cloud for persistence across sessions and devices
+<br />
 
----
+<img src="docs/home.webp" alt="Home, with the events near you" width="24%" />
+<img src="docs/signup.webp" alt="Sign-up with a QR code" width="24%" />
+<img src="docs/draft.webp" alt="The seats of a draft table" width="24%" />
+<img src="docs/standings.webp" alt="Standings with all tiebreakers" width="24%" />
 
-## 🛠 Tech Stack
-
-- **Frontend**: React.js (JavaScript)
-- **State Management**: React Hooks + Context API
-- **Routing**: React Router
-- **Styling**: CSS Modules or Styled Components
-- **Backend**: [Firebase](https://firebase.google.com/)
-  - **Firestore** for real-time database
-  - **Authentication** *(planned)*
-  - **Hosting** *(optional)*
-- **Build Tool**: Vite / Create React App
+</div>
 
 ---
 
-## 📦 Installation & Setup
+Ouphe Tournaments is an Android app and a web page for Magic: The Gathering tournaments, at a shop or at home. The organizer pairs the rounds, and everybody sees their table, the clock and the standings on their own phone. It is the sibling of Ouphe Collector and shares its look and its Ouphe.
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/DiegoJimenezTamame/mtg-tournament-app.git
-   cd mtg-tournament-app
-   ```
+> [!NOTE]
+> The players' page is live at **[diegojimeneztamame.github.io/mtg-tournament-app](https://diegojimeneztamame.github.io/mtg-tournament-app/)**. The app is not on Google Play; see [Install](#install).
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+## Features
 
-3. Configure Firebase:
-   - Create a Firebase project at [firebase.google.com](https://firebase.google.com)
-   - Enable **Firestore**
-   - Add your Firebase config to the project (e.g., `src/firebaseConfig.js`)
-   ```js
-   // Example:
-   const firebaseConfig = {
-     apiKey: "YOUR_API_KEY",
-     authDomain: "your-app.firebaseapp.com",
-     projectId: "your-app",
-     storageBucket: "your-app.appspot.com",
-     messagingSenderId: "123456789",
-     appId: "1:123456789:web:abcdef"
-   };
-   ```
+### 🏆 Tournaments
 
-4. Start the development server:
-   ```bash
-   npm start
-   ```
+<table>
+<tr>
+<td width="34%"><img src="docs/new.webp" alt="Making a new tournament" /></td>
+<td valign="top">
 
----
+- **Constructed** in the format you choose, **draft or cube**, **sealed**, **Two-Headed Giant**, and **Commander tables** of four or three.
+- **Swiss**, **Swiss and playoffs**, or **knockout**.
+- Automatic number of rounds, or the one you choose. One game, best of three or best of five.
+- **Magic's tiebreakers** (OMW, GW, OGW), all in one table with points and records. No rematches while there is another way.
+- An uneven number? One person a round gets the **bye**, a 2–0 win, and never the same person twice while there is another way.
+- Late arrivals, drops, and people who come back.
+- Up to 500 players.
+- Note the entry fee and mark who has paid. The app itself handles no money.
 
-## 🔧 Usage Guide
+</td>
+</tr>
+</table>
 
-1. **Create a Tournament** – Name your tournament and set number of rounds.
-2. **Register Players** – Manually add participants through the UI.
-3. **Generate Pairings** – Start each round to generate automatic Swiss-style matchups.
-4. **Enter Results** – Input match outcomes (win/loss/draw).
-5. **Monitor Standings** – View live leaderboard, automatically updated.
-6. **Data Sync** – All changes saved to Firebase in real-time.
+### 🪑 Draft seats
 
----
+<table>
+<tr>
+<td valign="top">
 
-## 🧪 Development Status
+- Draws the draft tables before round 1. Everybody sees their seat and their neighbors on their own phone, and the TV shows the tables.
+- Tap two people to change their places, choose the number of tables, or seat the ones who arrive late.
+- In the first round you play whoever sits across.
 
-| Feature                  | Status             |
-|--------------------------|--------------------|
-| Firebase Firestore Sync  | ✅ Implemented     |
-| Player Registration      | ✅ Complete        |
-| Swiss Pairing Logic      | ⚙️ Basic Functional|
-| Match Result Entry       | ✅ Done            |
-| Live Standings           | ✅ Functional      |
-| Round Management         | ✅ Basic Workflow  |
-| Auth/User Profiles       | 🔜 Planned         |
-| Export/Import Tournaments| 🔜 Planned         |
+</td>
+<td width="34%"><img src="docs/player-draft.webp" alt="A player's seat in the draft" /></td>
+</tr>
+</table>
 
----
+### 📜 Decklists
 
-## 🧩 How It Works
+<table>
+<tr>
+<td width="34%"><img src="docs/decklist.webp" alt="A decklist that was handed in" /></td>
+<td valign="top">
 
-- **Swiss Algorithm**: Pairs players with similar records and prevents rematches.
-- **Firestore Database**: Stores tournaments, players, and match results in collections.
-- **UI Flow**: Step-by-step flow for tournament creation → registration → rounds → results.
+- One switch, and **Decklist required** stands next to the code, on the link and on the TV.
+- Players search the cards one by one, or paste a list from Arena, MTGO, Moxfield or Ouphe Collector. The cards come from Scryfall.
+- The list is checked against the format: number of cards, copies, banned cards.
+- Only the organizer and the player can read it. After the first round starts, only the organizer can change it.
+- The organizer sees who is missing, and can write a list for somebody.
 
----
+</td>
+</tr>
+</table>
 
-## 💡 Planned Features
+### 📍 Events and shops near you
 
-- [ ] Authentication (player & admin modes)
-- [ ] Export/import tournament data (JSON/CSV)
-- [ ] Opponent Match Win % tiebreakers
-- [ ] Dark mode support
-- [ ] Mobile responsive UI
-- [ ] Round timer & TO dashboard
+<table>
+<tr>
+<td valign="top">
 
----
+- Home shows the Magic events around you, by day and by format. Another tab shows the shops, nearest first.
+- Allow the location or write your ZIP or postcode, and choose how far: 5 to 160 km.
 
-## 🤝 Contributing
+</td>
+<td width="34%"><img src="docs/near-shops.webp" alt="Shops near you" /></td>
+</tr>
+</table>
 
-We welcome contributions!
+> [!IMPORTANT]
+> This comes from Wizards' Store & Event Locator. Wizards offers no official way for other apps to read it, so it can stop working one day. In a browser there is a link to the locator instead.
 
-1. Fork the repository  
-2. Create a feature branch:
-   ```bash
-   git checkout -b feature/your-feature
-   ```
-3. Make your changes & commit:
-   ```bash
-   git commit -m "feat: add new feature"
-   ```
-4. Push and open a Pull Request
+### ⚖️ Rules and life counter
 
-Feel free to open issues for suggestions, bugs, or feature discussions.
+<table>
+<tr>
+<td width="34%"><img src="docs/life.webp" alt="The life counter" /></td>
+<td valign="top">
 
----
+- **Rules**, as in Ouphe Collector: what a card does in plain words, its official rulings, the complete rules, and the tournament rules and penalties for judges.
+- **Life counter**, as in Ouphe Collector: for one against one, teams and Commander, with commander damage. From a match it opens with the right names and life.
 
-## 🛡 License
+</td>
+</tr>
+</table>
 
-This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
+### 📱 For the players
 
----
+<table>
+<tr>
+<td valign="top">
 
-## 👤 Author
+- Scan the QR code with the camera, write a name, done. **No app and no account.**
+- The table and the opponent in big, with a sound when a new round starts.
+- **Results with one tap.** The opponent confirms, or says no and the organizer decides.
+- **Call the organizer** to the table.
+- Pairings, standings and the clock at any moment.
+- Whoever is already on the organizer's list just taps their name.
 
-**Diego Jimenez Tamame**  
+</td>
+<td width="34%"><img src="docs/player-confirm.webp" alt="A player confirms a result" /></td>
+</tr>
+</table>
 
-📂 [GitHub](https://github.com/DiegoJimenezTamame)
+### 🧑‍⚖️ For the organizer
 
----
+<table>
+<tr>
+<td width="34%"><img src="docs/dispute.webp" alt="Two players don't agree on a result" /></td>
+<td valign="top">
 
-## 🙏 Acknowledgements
+- **One big button** that always does the next step.
+- **Table numbers** on every pairing, and a search by name or table when there are many.
+- Calls and disagreements come first in the list.
+- **Clock** with pause and more minutes, and extra time for a single table.
+- Swap two players, pair a round again, or undo it.
+- **A second organizer** can help from another phone, both at the same time.
+- **Works without signal.** The phone keeps everything and sends it when the connection is back.
+- Share pairings and standings as text.
 
-- Magic: The Gathering tournament rules & communities  
-- Firebase for real-time data sync  
-- Swiss pairing logic inspiration from TCG event software
+</td>
+</tr>
+</table>
+
+### 📺 On a TV
+
+Open one link on the computer or TV of the shop: the code to join, then clock and pairings by name, then standings. Long lists turn their pages alone.
+
+<img src="docs/tv.webp" alt="Pairings and clock on a TV" width="100%" />
+
+### ⚔️ Commander
+
+<table>
+<tr>
+<td valign="top">
+
+- Tables of four, or three when it doesn't add up.
+- Mixes people who haven't played together yet, and shares out who goes first.
+- You choose the points for a win and for a draw.
+- Optional final for the best four or sixteen.
+
+</td>
+<td width="34%"><img src="docs/pods-1.webp" alt="Commander tables in the teal look" /></td>
+</tr>
+</table>
+
+### 👺 The Ouphe
+
+He stands on every page, does something different in each one and wears a crown on the podium. His 40 palettes and his wardrobe come from Ouphe Collector. In the app, the palette also changes the icon.
+
+### 🎨 Looks and 🌍 languages
+
+<img src="docs/offline.webp" alt="Plum and gold" width="24%" /> <img src="docs/pod-match.webp" alt="Teal workbench" width="24%" /> <img src="docs/knockout.webp" alt="Old card frame with the font of old Magic cards" width="24%" /> <img src="docs/ouphe.webp" alt="The wardrobe of the Ouphe" width="24%" />
+
+Four looks and three fonts in any combination. English by default, and also Spanish, French, German, Italian, Portuguese, Japanese, Korean, Russian, and Simplified and Traditional Chinese.
+
+### 🔒 Privacy
+
+- The server holds only the name, deck, decklist and results that people write for a tournament.
+- Your location never reaches that server. Only OpenStreetMap (for the postcode) and Wizards' locator are asked about the area, and the place you choose stays on your phone.
+- Players never see who has paid, and see the names of the others' decks only at the end, and never their decklists.
+- Everything goes when the organizer deletes the tournament. Tournaments without changes for 120 days are cleaned up too.
+
+## Install
+
+**Organizers with Android**
+
+1. Download **[OupheTournaments.apk](https://github.com/DiegoJimenezTamame/mtg-tournament-app/raw/apk/OupheTournaments.apk)**, always the newest version.
+2. Open it on the phone and allow the installation when Android asks.
+
+Updates install over the old version and keep your tournaments, so don't uninstall it first. Android 7.0 or newer is required.
+
+**Organizers with an iPhone or a computer**: the [web page](https://diegojimeneztamame.github.io/mtg-tournament-app/) does the same.
+
+**Players**: nothing to install.
+
+## An evening at the shop
+
+1. Make a tournament, say whether a decklist is required, and show the QR code, on the phone or on the TV.
+2. People scan it. Add by hand whoever has no phone.
+3. For a draft, **seat the draft** first.
+4. **Pair the first round**, let them sit down, **start the clock**.
+5. Results arrive by themselves. When the last one is in, the button offers the next round.
+6. Finish: podium, crown and confetti on every phone.
+
+## Development
+
+### Built with
+
+| Part | Technology |
+|---|---|
+| Interface | React 18, Vite, Tailwind CSS, Lucide icons, shared with Ouphe Collector |
+| Android shell | Capacitor 8 |
+| Pairings | Maximum weight matching ([edmonds-blossom](https://www.npmjs.com/package/edmonds-blossom-fixed)) |
+| Server | Supabase (Postgres functions; nobody reaches the tables directly) |
+| Players' page | GitHub Pages |
+| Cards and rulings | [Scryfall](https://scryfall.com/docs/api) |
+| Events and shops | Wizards' Store & Event Locator (unofficial) |
+| Postcodes | [Nominatim](https://nominatim.org), OpenStreetMap |
+
+Phones ask for news every few seconds instead of keeping a line open, so the limit on live connections doesn't apply.
+
+### Run it in a browser
+
+```bash
+git clone https://github.com/DiegoJimenezTamame/mtg-tournament-app.git
+cd mtg-tournament-app
+npm install
+npm run dev
+```
+
+### Build the Android app
+
+You need Node 22, JDK 21 and the Android SDK:
+
+```bash
+npm run android
+cd android && ./gradlew assembleRelease
+```
+
+> [!NOTE]
+> The key that signs the real app is not in this repository. An app you build yourself is signed with a test key, so remove the real one before installing it.
+
+### Your own server
+
+Run `server/tournaments.sql` and then `server/tournaments-1.1.sql` in a Supabase project, and put its address and publishable key in `shared/lib/cloudConfig.js`.
+
+### Tests
+
+GitHub Actions runs the first line on every push, builds the page and the app, and publishes the page.
+
+```bash
+npm test                                             # translations, and 930 whole tournaments with random results
+sh test/database.sh && node test/database.mjs        # the server, on a local copy
+node test/server.mjs 5555 & python3 test/phones.py   # an evening with many phones at once
+```
+
+## Project layout
+
+```text
+src/pages/        One file per screen
+src/pages/run/    The organizer's four tabs
+src/components/   Clock, matches, standings, draft tables, QR code
+src/locales/      Translations
+src/stand/        Small stand-ins for parts of Ouphe Collector this app doesn't need
+shared/           Look, panels, rules, life counter and the Ouphe, from Ouphe Collector
+server/           Tables and functions of the server
+android/          The Android app; tools/make.py makes icons and manifest
+test/             Tests
+```
+
+<details>
+<summary><b>What is in <code>src/lib</code></b></summary>
+
+| File | Job |
+|---|---|
+| `engine.js` | The rules: pairings, standings, tiebreakers, playoffs, tables of four, clock, and joining the changes of two phones |
+| `store.js` | The organizer's tournaments on the phone, and the exchange with the server |
+| `live.js` | A tournament as players and the TV see it; the signal when time is up |
+| `api.js` | Calls to the server, codes and links |
+| `decks.js` | Decklists: Scryfall, pasted lists, checks for the format |
+| `near.js` | Places, events and shops |
+| `life.js` | Opens the Collector's life counter for a match |
+| `words.js` | How rounds, results and records are written |
+| `send.js` | Sharing |
+| `i18n.js` | The app's language |
+
+</details>
+
+Notes for whoever continues: [NOTES.md](NOTES.md). The first version of this project, from 2025, is on the branch [`old-version`](../../tree/old-version).
+
+## Credits
+
+Card data and rulings: [Scryfall](https://scryfall.com). Postcodes: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Events and shops: Wizards' Store & Event Locator.
+
+Made by **[Diego Jimenez Tamame](https://github.com/DiegoJimenezTamame)**.
+
+<sub>Ouphe Tournaments is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</sub>

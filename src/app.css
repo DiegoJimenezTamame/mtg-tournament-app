@@ -1,0 +1,18 @@
+/* Only what Ouphe Collector's index.css doesn't have. */
+.clock { font-variant-numeric: lining-nums tabular-nums; line-height: 1; }
+.page { height: 100vh; height: 100dvh; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.action-bottom { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.table-card { display: inline-grid; place-items: center; min-width: 32px; height: 38px; padding: 0 5px; border-radius: 7px; font-size: 17px; font-weight: 700; background: rgb(var(--tag)); color: rgb(var(--tag-on)); flex-shrink: 0; }
+[data-shape='slant'] .table-card { transform: rotate(-5deg); }
+[data-shape='flat'] .table-card { border-radius: 0; }
+.winner { transform-origin: 50% 100%; animation: winner 2.6s cubic-bezier(0.3, 0.8, 0.4, 1) 0.5s 3; }
+@keyframes winner { 0%, 46%, 100% { transform: none; } 6% { transform: scale(1.05, 0.9); } 16% { transform: translateY(-16%); } 26% { transform: scale(1.04, 0.94); } 32% { transform: none; } 40% { transform: translateY(-9%); } }
+.new-round { animation: new-round 0.7s cubic-bezier(0.25, 1.4, 0.5, 1) both; }
+@keyframes new-round { from { transform: scale(0.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .new-round, .winner { animation: none; } }
+[data-still='true'] .new-round, [data-still='true'] .winner { animation: none; }
+/* The Collector's start button hangs at the bottom of the window; here there may be tabs under it. */
+.lifted-tabs .fixed.bottom-0, .lifted .fixed.bottom-0 { left: 0; z-index: 5; }
+.lifted-tabs .fixed.bottom-0 { bottom: calc(59px + env(safe-area-inset-bottom)); }
+.lifted .fixed.bottom-0 { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }

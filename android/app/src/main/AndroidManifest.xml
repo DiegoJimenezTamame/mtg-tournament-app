@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make.py. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:hasFragileUserData="true"
+        android:usesCleartextTraffic="false"
+        android:icon="@mipmap/ic_ouphe_classic"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_ouphe_classic"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".OupheActivity"
+            android:label="@string/app_name"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true" />
+
+        <!-- One icon for each palette of the Ouphe; OupheIcon shows one of them. -->
+        <activity-alias android:name=".MainActivity" android:targetActivity=".OupheActivity" android:exported="true" android:icon="@mipmap/ic_ouphe_classic" android:roundIcon="@mipmap/ic_ouphe_classic" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.abzan" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_abzan" android:roundIcon="@mipmap/ic_ouphe_abzan" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.all_five_colors" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_all_five_colors" android:roundIcon="@mipmap/ic_ouphe_all_five_colors" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.azorius" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_azorius" android:roundIcon="@mipmap/ic_ouphe_azorius" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.bant" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_bant" android:roundIcon="@mipmap/ic_ouphe_bant" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.berry" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_berry" android:roundIcon="@mipmap/ic_ouphe_berry" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.black" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_black" android:roundIcon="@mipmap/ic_ouphe_black" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.blue" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_blue" android:roundIcon="@mipmap/ic_ouphe_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.boros" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_boros" android:roundIcon="@mipmap/ic_ouphe_boros" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.colorless" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_colorless" android:roundIcon="@mipmap/ic_ouphe_colorless" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.dimir" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_dimir" android:roundIcon="@mipmap/ic_ouphe_dimir" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.esper" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_esper" android:roundIcon="@mipmap/ic_ouphe_esper" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.foil" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_foil" android:roundIcon="@mipmap/ic_ouphe_foil" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.frost" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_frost" android:roundIcon="@mipmap/ic_ouphe_frost" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.golgari" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_golgari" android:roundIcon="@mipmap/ic_ouphe_golgari" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.green" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_green" android:roundIcon="@mipmap/ic_ouphe_green" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.grixis" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_grixis" android:roundIcon="@mipmap/ic_ouphe_grixis" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.gruul" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_gruul" android:roundIcon="@mipmap/ic_ouphe_gruul" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.izzet" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_izzet" android:roundIcon="@mipmap/ic_ouphe_izzet" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.jeskai" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_jeskai" android:roundIcon="@mipmap/ic_ouphe_jeskai" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.jund" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_jund" android:roundIcon="@mipmap/ic_ouphe_jund" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.mardu" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_mardu" android:roundIcon="@mipmap/ic_ouphe_mardu" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.midnight" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_midnight" android:roundIcon="@mipmap/ic_ouphe_midnight" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.moss" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_moss" android:roundIcon="@mipmap/ic_ouphe_moss" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.naya" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_naya" android:roundIcon="@mipmap/ic_ouphe_naya" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.orzhov" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_orzhov" android:roundIcon="@mipmap/ic_ouphe_orzhov" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.rakdos" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_rakdos" android:roundIcon="@mipmap/ic_ouphe_rakdos" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.red" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_red" android:roundIcon="@mipmap/ic_ouphe_red" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.selesnya" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_selesnya" android:roundIcon="@mipmap/ic_ouphe_selesnya" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.simic" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_simic" android:roundIcon="@mipmap/ic_ouphe_simic" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.snow" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_snow" android:roundIcon="@mipmap/ic_ouphe_snow" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.solid_gold" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_solid_gold" android:roundIcon="@mipmap/ic_ouphe_solid_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.sultai" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_sultai" android:roundIcon="@mipmap/ic_ouphe_sultai" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.temur" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_temur" android:roundIcon="@mipmap/ic_ouphe_temur" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.white" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_white" android:roundIcon="@mipmap/ic_ouphe_white" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.without_black" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_without_black" android:roundIcon="@mipmap/ic_ouphe_without_black" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.without_blue" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_without_blue" android:roundIcon="@mipmap/ic_ouphe_without_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.without_green" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_without_green" android:roundIcon="@mipmap/ic_ouphe_without_green" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.without_red" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_without_red" android:roundIcon="@mipmap/ic_ouphe_without_red" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".skin.without_white" android:targetActivity=".OupheActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_ouphe_without_white" android:roundIcon="@mipmap/ic_ouphe_without_white" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+
+        <!-- The QR scanner of Google Play services is fetched when the app is installed. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Asked only when somebody taps "Use my location", to fill in the postcode. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+</manifest>

@@ -1,0 +1,1 @@
+{ "name": "Ouphe Tournaments", "short_name": "Tournaments", "start_url": "./", "display": "standalone", "background_color": "#231C2C", "theme_color": "#0E6A63", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }

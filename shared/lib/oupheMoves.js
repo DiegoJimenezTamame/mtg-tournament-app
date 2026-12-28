@@ -1,0 +1,88 @@
+// What the Ouphe does in each part of the app. A move is a function of time: k runs from 0 to 1
+// and it says where his hands, ears and things are. Ouphe.jsx draws it. He is drawn 400 wide and
+// 384 high. Everything stays between -40 and 440 across and below -20, so the header doesn't cut it.
+import { PICTURES } from '@/lib/pictures';
+const INK = '#101735';
+const CREAM = '#FFF6D6';
+const GOLD = '#F2B632';
+const LIGHT = '#FFE08A';
+const RED = '#D8402F';
+const AQUA = '#91F8F3';
+const TAU = Math.PI * 2;
+const line = (w = 9) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const wave = (x) => Math.sin(x * TAU);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const part = (k, a, b) => clamp((k - a) / (b - a));
+const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x));
+const arc = (x) => 4 * x * (1 - x);
+const mix = (a, b, x) => a + (b - a) * x;
+
+/** at(x, y, turn, size): places a drawing. pic: the drawing itself, which never changes. */
+export const at = (x, y, turn = 0, sx = 1, sy = sx) => `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed(1)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`;
+const pic = (art, transform, opacity = 1) => ({ art, transform, opacity });
+
+const card = `<image href="${PICTURES}/back.svg" x="-28" y="-37.6" width="56" height="75.2"/>`;
+const star = `<path d="M0 -27 L8 -9 L27 -7 L13 6 L17 25 L0 15 L-17 25 L-13 6 L-27 -7 L-8 -9Z" fill="${GOLD}" ${line(8)}/><path d="M-3 -14 L-7 -4 L-15 -3" fill="none" stroke="${LIGHT}" stroke-width="5" stroke-linecap="round"/>`;
+const glint = `<path d="M0 -22 Q3 -3 22 0 Q3 3 0 22 Q-3 3 -22 0 Q-3 -3 0 -22Z" fill="#FFFFFF" ${line(5)}/>`;
+const bang = `<path d="M-34 -4 L-52 -14 M0 -20 L0 -40 M34 -4 L52 -14" fill="none" stroke="${CREAM}" stroke-width="8" stroke-linecap="round"/>`;
+const lens = `<path d="M26 28 L58 66" ${line(26)}/><path d="M32 36 L56 64" stroke="#8A5230" stroke-width="11" stroke-linecap="round"/><circle r="40" fill="#CFF6F7" fill-opacity=".35" ${line(17)}/><circle r="40" fill="none" stroke="${GOLD}" stroke-width="7"/><path d="M-24 -14 A28 28 0 0 1 -4 -27" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`;
+const camera = `<path d="M-24 -44 L-15 -60 H15 L24 -44Z" fill="#4C5573" ${line()}/><rect x="-68" y="-45" width="136" height="88" rx="14" fill="#4C5573" ${line()}/><path d="M-63 -14 H63" stroke="#7C88AE" stroke-width="8"/><circle r="32" fill="${CREAM}" ${line()}/><circle r="19" fill="${AQUA}" ${line(8)}/><path d="M-8 -8 L-3 -12" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="-28" r="5" fill="${RED}"/>`;
+const flash = '<circle r="150" fill="#fff" opacity=".45"/><path d="M0 -120 L22 -42 L92 -86 L54 -16 L132 0 L54 16 L92 86 L22 42 L0 120 L-22 42 L-92 86 L-54 16 L-132 0 L-54 -16 L-92 -86 L-22 -42Z" fill="#fff"/>';
+const page = (side) => { const c = ['#6FB7E8', RED, '#56A862', GOLD, '#8A66D2', '#E9DFC0']; return `<path d="M0 -46 L${side * 82} -52 V46 L0 52Z" fill="${CREAM}" ${line(7)}/>${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${side * (20 + (i % 3) * 23) - 8.5}" y="${-35 + Math.floor(i / 3) * 38}" width="17" height="27" rx="3" fill="${c[(i + (side > 0 ? 2 : 0)) % 6]}" stroke="${INK}" stroke-width="3.5"/>`).join('')}`; };
+const cover = `<path d="M-94 -50 H94 V60 H-94Z" fill="#7B3F8F" ${line()}/>`;
+const sword = `<path d="M-11 -6 L-11 -150 L0 -176 L11 -150 L11 -6Z" fill="#DCE6F2" ${line(8)}/><path d="M1 -164 V-10" stroke="#A9B9D0" stroke-width="7"/><path d="M-34 -4 H34" ${line(23)}/><path d="M-33 -4 H33" stroke="${GOLD}" stroke-width="10" stroke-linecap="round"/><path d="M0 8 V34" ${line(21)}/><path d="M0 8 V32" stroke="#8A3B2A" stroke-width="9"/><circle cy="42" r="9" fill="${RED}" ${line(7)}/>`;
+const comb = `<path d="M-40 -12 H40 V2 H-40Z" fill="#6C48B5" ${line(8)}/><path d="M-32 4 V22 M-19 4 V22 M-6 4 V22 M7 4 V22 M20 4 V22 M32 4 V22" ${line(7)}/>`;
+const mirror = `<path d="M0 34 V76" ${line(22)}/><path d="M0 36 V74" stroke="${GOLD}" stroke-width="9" stroke-linecap="round"/><ellipse rx="31" ry="38" fill="${GOLD}" ${line()}/><ellipse rx="21" ry="28" fill="#CFF6F7"/><path d="M-10 6 L8 -16 M-4 16 L12 -3" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+const wig = `<path d="M104 92 C82 66 96 34 124 34 C128 6 164 -4 182 10 C196 -8 232 -6 240 12 C268 4 288 26 284 46 C308 58 306 84 294 94 C262 74 230 70 199 72 C168 70 134 74 104 92Z" fill="#F3F1EA" ${line()}/><path d="M124 58 a14 14 0 1 0 14 -16 M168 36 a14 14 0 1 0 14 -16 M218 38 a14 14 0 1 0 14 -16 M256 62 a13 13 0 1 0 13 -15" fill="none" stroke="#C9C4B4" stroke-width="6" stroke-linecap="round"/>`;
+const gavel = `<path d="M0 0 V-60" ${line(22)}/><path d="M0 -2 V-58" stroke="#A9673A" stroke-width="10" stroke-linecap="round"/><rect x="-40" y="-92" width="80" height="42" rx="8" fill="#8A5230" ${line()}/><path d="M-20 -90 V-52 M20 -90 V-52" stroke="${GOLD}" stroke-width="8"/>`;
+const block = `<rect x="-40" y="-9" width="80" height="20" rx="7" fill="#8A5230" ${line()}/>`;
+const gear = `<path d="${[...Array(8)].map((_, i) => { const p = (r, a) => `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`; const a = i * TAU / 8; return `${i ? 'L' : 'M'}${p(39, a - 0.27)} L${p(55, a - 0.17)} L${p(55, a + 0.17)} L${p(39, a + 0.27)}`; }).join(' ')}Z" fill="#A9B4C6" ${line()}/><circle r="25" fill="#C9D2E0"/><circle r="13" fill="${INK}"/>`;
+const wrench = `<path d="M0 6 V-52" ${line(28)}/><path d="M0 4 V-50" stroke="${RED}" stroke-width="13" stroke-linecap="round"/><path d="M-24 -88 A25 25 0 1 0 24 -88 L12 -72 H-12Z" fill="#DCE6F2" ${line(8)}/>`;
+const cube = [['M0 -52 L46 -27 L0 -2 L-46 -27Z', '#F7F3E3'], ['M-46 -27 L0 -2 V52 L-46 27Z', '#3D7FD0'], ['M46 -27 L0 -2 V52 L46 27Z', RED]].map(([d, f]) => `<path d="${d}" fill="${f}" ${line()}/>`).join('') + `<path d="M-23 -39.500 L23 -14.500 V39.500 M23 -39.500 L-23 -14.500 V39.500 M-46 0 L0 25 L46 0" fill="none" ${line(5)}/>`;
+const bell = `<path d="M-9 -58 a9 9 0 0 1 18 0" fill="none" ${line(8)}/><circle cy="35" r="12" fill="#B97B12" ${line(8)}/><path d="M-48 28 C-36 14 -38 -8 -34 -24 C-28 -58 28 -58 34 -24 C38 -8 36 14 48 28Z" fill="${GOLD}" ${line()}/><path d="M-20 -22 C-18 -34 -10 -40 -2 -41" fill="none" stroke="${LIGHT}" stroke-width="7" stroke-linecap="round"/>`;
+const packLow = `<path d="M-40 -34 L-20 -28 L0 -35 L20 -28 L40 -34 V56 H-40Z" fill="#6C48B5" ${line()}/><circle cy="12" r="17" fill="${GOLD}" ${line(7)}/><path d="M-30 -20 V44" stroke="#A98AE6" stroke-width="6" stroke-linecap="round"/>`;
+const packTop = `<path d="M-40 -58 H40 V-34 L20 -28 L0 -35 L-20 -28 L-40 -34Z" fill="#A98AE6" ${line()}/>`;
+const monocle = `<circle r="33" fill="#fff" fill-opacity=".25" stroke="${INK}" stroke-width="17"/><circle r="33" fill="none" stroke="${GOLD}" stroke-width="7.5"/>`;
+const hammer = `<path d="M0 6 V-62" ${line(22)}/><path d="M0 4 V-60" stroke="#A9673A" stroke-width="10" stroke-linecap="round"/><path d="M-34 -84 H26 L38 -72 L26 -56 H-34Z" fill="#8E9BB2" ${line()}/>`;
+const boards = '<g>' + [[-46, '#94592F'], [0, '#A9673A'], [46, '#94592F']].map(([x, f]) => `<rect x="${x - 22}" y="-26" width="44" height="46" rx="4" fill="${f}" ${line(7)}/>`).join('') + '</g>';
+const coin = `<circle r="26" fill="${GOLD}" ${line()}/><circle r="15" fill="${LIGHT}"/><rect x="-3.500" y="-10" width="7" height="20" rx="3.500" fill="#B97B12"/>`;
+const bin = `<path d="M-36 -34 H36 L28 44 H-28Z" fill="#7E8CA8" ${line()}/><path d="M-14 -20 L-10 32 M14 -20 L10 32" stroke="#56627E" stroke-width="7" stroke-linecap="round"/><path d="M-44 -36 H44" ${line(18)}/><path d="M-43 -36 H43" stroke="#A9B4C6" stroke-width="6" stroke-linecap="round"/>`;
+const paper = `<path d="M-16 -13 L-2 -21 L15 -14 L21 2 L12 17 L-5 20 L-20 10Z" fill="${CREAM}" ${line(7)}/><path d="M-6 -8 L4 -2 L-3 7 M9 -6 L11 5" fill="none" ${line(4)}/>`;
+const scroll = (h) => `<path d="M-36 -8 H36 V${h} H-36Z" fill="${CREAM}" ${line(8)}/>${[10, 26, 42].filter((y) => y < h - 8).map((y) => `<path d="M-22 ${y} H${y === 42 ? 6 : 22}" stroke="#B9A987" stroke-width="6" stroke-linecap="round"/>`).join('')}<path d="M-42 -10 H42 M-42 ${h} H42" ${line(21)}/><path d="M-41 -10 H41 M-41 ${h} H41" stroke="#C89A5B" stroke-width="8" stroke-linecap="round"/>`;
+
+// ms: how long. draw(k) may give: hand1, hand2 [x, y, turn]; ear1, ear2, lean, hop; look [x, y];
+// eyes 'shut' | 'star' | 'wink'; big (his right eye through the lens); back, behind, front: drawings.
+export const SECTION_MOVES = {
+  wave: { ms: 1100, draw: (k) => ({ hand2: [364, 172, wave(k * 3) * 30], ear1: -8, ear2: 26 + 4 * wave(k * 3), lean: wave(k) * -3, eyes: k > 0.35 && k < 0.6 ? 'wink' : '' }) },
+  comb: { ms: 1210, draw: (k) => { const x = 236 + wave(k * 2) * 34; return { hand1: [66, 262, -12], hand2: [x + 62, 46 + (x - 236) * 0.3, 20], bend: 96, look: [-6, 2], lean: -3, behind: [pic(mirror, at(62, 216, -10))], front: [pic(comb, at(x, 26 + (x - 236) * 0.3, 14))] }; } },
+  photo: { ms: 1100, draw: (k) => { const up = ease(part(k, 0, 0.3)); const f = part(k, 0.45, 0.8); return { hand1: [122, mix(290, 176, up), 0], hand2: [276, mix(290, 176, up), 0], ear1: f && f < 1 ? 14 : 0, ear2: f && f < 1 ? -14 : 0, behind: [pic(camera, at(199, mix(270, 160, up)))], front: f > 0 && f < 1 ? [pic(flash, at(199, 160, f * 30, 0.4 + f * 0.8), 1 - f)] : [] }; } },
+  search: { ms: 1310, draw: (k) => { const x = mix(157.4, 237.7, ease(part(k, 0.35, 0.65))); return { hand2: [x + 62, 226, 10], look: [wave(k) * 5, 0], big: x, ear2: -6, front: [pic(lens, at(x, 149.4))] }; } },
+  binder: { ms: 1310, draw: (k) => { const flips = [part(k, 0.12, 0.45), part(k, 0.36, 0.68), part(k, 0.6, 0.92)]; const turn = (f, i) => { const c = Math.cos(ease(f) * Math.PI); return pic(`<path d="M0 -46 L82 -52 V46 L0 52Z" fill="${i % 2 ? '#F4E8C2' : CREAM}" ${line(7)}/>`, at(200, 268, 0, Math.abs(c) < 0.04 ? 0.04 : c, 1)); }; return { hand1: [102, 300, 0], hand2: [mix(300, 280, wave(k * 3) ** 2), 300, 0], look: [wave(k * 3) * 6, 5], ear1: wave(k * 3) * 4, behind: [pic(cover, at(200, 266)), pic(page(-1), at(200, 268)), pic(page(1), at(200, 268)), ...flips.map((f, i) => ({ ...turn(f, i), opacity: f > 0 && f < 1 ? 1 : 0 }))] }; } },
+  shuffle: { ms: 1310, draw: (k) => { const n = 7; return { hand1: [96, 296, 0], hand2: [302, 296, 0], look: [wave(k * 2) * 6, -4], behind: [pic(card, at(100, 262, -12)), pic(card, at(298, 262, 12))], front: [...Array(n)].map((_, i) => { const f = ease(part(k, 0.08 + i * 0.075, 0.42 + i * 0.075)); const side = i % 2 ? 1 : -1; const from = 199 - side * 99; return pic(card, at(mix(from, 199 + side * 99, f), 256 - 205 * arc(f), side * f * 360, 0.85), f > 0 && f < 1 ? 1 : 0); }) }; } },
+  star: { ms: 1310, draw: (k) => { const f = part(k, 0, 0.55); const got = k >= 0.55; return { hand1: [mix(157, 150, f), mix(300, 262, f), 10], hand2: [mix(241, 250, f), mix(300, 262, f), -10], look: [mix(10, 0, f), mix(-9, 8, f)], eyes: got ? 'star' : '', hop: got ? 12 * arc(part(k, 0.55, 0.85)) : 0, behind: [pic(star, at(mix(370, 200, f), mix(10, 236, f * f), f * 360, got ? 1.25 : 1))], front: got ? [pic(glint, at(152, 214, 0, 1 - part(k, 0.6, 0.95))), pic(glint, at(252, 206, 0, 1 - part(k, 0.68, 1)))] : [] }; } },
+  sword: { ms: 1210, draw: (k) => { const up = ease(part(k, 0.08, 0.4)); const s = part(k, 0.5, 0.85); return { hand1: [122, 296, 0], hand2: [mix(262, 336, up), mix(300, 206, up), 0], lean: up * -4, ear1: up * 12, ear2: up * -12, look: [5 * up, -3 * up], behind: [pic(sword, at(mix(262, 336, up), mix(300, 190, up), mix(-125, 10, up)))], front: s > 0 && s < 1 ? [pic(glint, at(352, 62, s * 90, 1.500 * arc(s)))] : [] }; } },
+  trade: { ms: 1210, draw: (k) => { const f = ease(part(k, 0.2, 0.75)); const toss = arc(f); return { hand1: [94, 286 - 12 * wave(part(k, 0, 0.3) / 2), 0], hand2: [304, 286 - 12 * wave(part(k, 0, 0.3) / 2), 0], look: [wave(f / 2) * 7, -4 * toss], behind: [pic(card, at(mix(94, 304, f), 244 - 150 * toss, f * 360)), pic('<rect x="-28" y="-37.600" width="56" height="75.200" rx="7" fill="#F2B632" stroke="#101735" stroke-width="8"/><path d="M0 -20 L13 0 L0 20 L-13 0Z" fill="#FFF6D6" stroke="#101735" stroke-width="5" stroke-linejoin="round"/>', at(mix(304, 94, f), 250 + 10 * toss, -f * 360, 1 - 0.15 * toss))] }; } },
+  gavel: { ms: 1310, draw: (k) => { const b = part(k, 0.15, 0.9) * 3; const n = b % 1; const hit = n < 0.45 ? 1 - ease(n / 0.45) : ease((n - 0.45) / 0.55); const swing = b <= 0 || b >= 3 ? 1 : 1 - hit; return { hand1: [118, 300, 0], hand2: [mix(286, 306, swing), mix(286, 246, swing), 0], lean: hit * 1.500, ear1: hit * 9, ear2: -hit * 9, front: [pic(wig, at(0, 0)), pic(gavel, at(mix(286, 306, swing), mix(286, 246, swing), mix(76, 14, swing))), pic(block, at(372, 332)), pic(bang, at(372, 316), hit > 0.85 ? 1 : 0)] }; } },
+  gear: { ms: 1210, draw: (k) => ({ hand1: [96, 290, 0], hand2: [300 + wave(k * 2) * 10, 236 - wave(k * 2) * 14, 0], look: [wave(k * 2) * 4, 6], ear2: wave(k * 2) * 7, behind: [pic(gear, at(166, 268, ease(k) * 270, 1.05)), pic(wrench, at(298 + wave(k * 2) * 10, 244 - wave(k * 2) * 14, -62 + wave(k * 2) * 18))] }) },
+  cube: { ms: 1210, draw: (k) => { const f = part(k, 0.18, 0.82); return { hand1: [138, 306 - 14 * arc(part(k, 0, 0.3)), 10], hand2: [262, 306 - 14 * arc(part(k, 0, 0.3)), -10], look: [0, mix(6, -9, arc(f))], behind: [pic(cube, at(200, 262 - 215 * arc(f), f * 360))] }; } },
+  bell: { ms: 1100, draw: (k) => { const r = wave(k * 3) * (1 - k * 0.5); return { hand1: [120, 296, 0], hand2: [330, 116, r * 8], ear1: r * 16, ear2: r * 16, lean: r * 2, behind: [pic(bell, `${at(330, 128, r * 30)} translate(0 62)`)] }; } },
+  pack: { ms: 1310, draw: (k) => { const rip = ease(part(k, 0.12, 0.4)); const up = ease(part(k, 0.3, 0.7)); return { hand1: [140, 306, 0], hand2: [mix(236, 330, rip), mix(228, 196, rip), 0], look: [0, mix(6, -3, up)], hop: 8 * arc(part(k, 0.4, 0.7)), ear1: up * 10, ear2: up * -10, behind: [...[-1, 0, 1].map((i) => pic(card, at(198 + i * 44 * up, 268 - 58 * up + Math.abs(i) * 8, i * 20 * up, 0.92))), pic(packLow, at(198, 290)), pic(packTop, at(mix(198, 306, rip), mix(290, 236, rip), rip * 40))] }; } },
+  inspect: { ms: 1310, draw: (k) => { const turn = Math.cos(ease(part(k, 0.3, 0.75)) * Math.PI); return { hand1: [112, 298, 0], look: [0, 6], big: 237.7, lean: 3, behind: [pic(turn > 0 ? card : `<rect x="-28" y="-37.600" width="56" height="75.200" rx="7" fill="${CREAM}" ${line(8)}/><rect x="-19" y="-28" width="38" height="28" rx="3" fill="#6FB7E8"/><path d="M-17 11 H17 M-17 22 H8" stroke="#B9A987" stroke-width="5" stroke-linecap="round"/>`, at(226, 266, 6, Math.max(0.05, Math.abs(turn)) * 1.1, 1.1))], hand2: [270, 306, 0], front: [pic(monocle, at(237.7, mix(60, 149.4, ease(part(k, 0, 0.2)))))] }; } },
+  hammer: { ms: 1210, draw: (k) => { const b = part(k, 0.1, 0.95) * 3; const n = b % 1; const hit = n < 0.45 ? 1 - ease(n / 0.45) : ease((n - 0.45) / 0.55); const s = b <= 0 || b >= 3 ? 1 : 1 - hit; return { hand1: [112, 292, 0], hand2: [mix(262, 296, s), mix(270, 214, s), 0], look: [0, 6], ear1: hit * 7, ear2: -hit * 7, front: [pic(boards, at(188, 330)), pic(hammer, at(mix(262, 296, s), mix(270, 214, s), mix(-66, 12, s))), pic(bang, at(196, 296), hit > 0.85 ? 1 : 0)] }; } },
+  coin: { ms: 1210, draw: (k) => { const f = part(k, 0.12, 0.72); const got = k > 0.72; return { hand2: [264, 276 + (got ? 8 * arc(part(k, 0.72, 0.9)) : -20 * arc(part(k, 0, 0.24))), 0], hand1: [150, 306, 0], look: [4, mix(6, -9, arc(f))], eyes: got ? 'wink' : '', front: [pic(coin, at(264, 246 - 220 * arc(f), 0, 1, Math.max(0.08, Math.abs(Math.cos(f * 5 * Math.PI)))))] }; } },
+  bin: { ms: 1210, draw: (k) => { const f = part(k, 0.25, 0.7); return { hand1: [130, 304, 0], hand2: [mix(270, 312, part(k, 0.12, 0.35)), mix(250, 206, part(k, 0.12, 0.35)), 0], look: [7 * f, mix(0, 6, f)], hop: 10 * arc(part(k, 0.72, 0.95)), behind: [], front: [pic(paper, at(f ? mix(306, 372, f) : mix(262, 306, part(k, 0.12, 0.25)), f ? mix(196, 290, f) - 120 * arc(f) : mix(238, 196, part(k, 0.12, 0.25)), f * 300), f < 1 ? 1 : 0), pic(bin, at(374, 334, wave(part(k, 0.7, 0.95) * 2) * 5 * (1 - part(k, 0.7, 0.95))))] }; } },
+  scroll: { ms: 1210, draw: (k) => { const o = ease(part(k, 0.12, 0.5)); return { hand1: [146, 226, 0], hand2: [252, 226, 0], look: [wave(k * 2.500) * 6, 7], behind: [pic(scroll(74), at(199, 236, 0, 1.15, mix(0.12, 1.15, o)))] }; } },
+};
+// Paths to moves, the first that fits.
+const SECTIONS = [[/^\/$/, 'wave'], [/^\/profile/, 'comb'], [/^\/condition/, 'inspect'], [/^\/scanner/, 'photo'], [/^\/(search|find)/, 'search'], [/^\/profit/, 'coin'], [/^\/(collections|extras)/, 'binder'], [/^\/decks\/import/, 'scroll'], [/^\/build/, 'hammer'], [/^\/cubes/, 'cube'], [/^\/decks/, 'shuffle'], [/^\/(sets|sealed)/, 'pack'], [/^\/wishlist/, 'star'], [/^\/alerts/, 'bell'], [/^\/trade/, 'trade'], [/^\/play/, 'sword'], [/^\/rules/, 'gavel'], [/^\/safety/, 'bin'], [/^\/settings/, 'gear']];
+export const sectionMove = (path) => SECTIONS.find(([at_]) => at_.test(path))?.[1] || 'wave';
+
+const REST = { hand1: [157, 314, 0], hand2: [241, 314, 0] };
+/** The whole picture at a moment: every number eased in from the resting pose and back to it. */
+export function poseAt(name, k) {
+  const p = SECTION_MOVES[name].draw(k);
+  const on = Math.min(ease(part(k, 0, 0.14)), ease(part(1 - k, 0, 0.14)));
+  const hand = (h) => (p[h] ? p[h].map((v, i) => mix(REST[h][i], v, on)) : REST[h]);
+  const soft = (v = 0) => v * on;
+  return { on, hand1: hand('hand1'), hand2: hand('hand2'), ear1: soft(p.ear1), ear2: soft(p.ear2), lean: soft(p.lean), hop: soft(p.hop), look: (p.look || [0, 0]).map(soft), eyes: on > 0.6 ? p.eyes || '' : '', big: p.big, bend: p.bend || 14, back: p.back || [], behind: p.behind || [], front: p.front || [] };
+}

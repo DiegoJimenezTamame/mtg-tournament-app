@@ -1,0 +1,7 @@
+{
+  "appId": "com.diegojimeneztamame.ouphetournaments",
+  "appName": "Ouphe Tournaments",
+  "webDir": "dist",
+  "backgroundColor": "#231C2C",
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}
