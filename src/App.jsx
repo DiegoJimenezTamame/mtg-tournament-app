@@ -90,6 +90,7 @@ export default function App() {
           <Route path="/stores" element={<Shops />} />
           <Route path="/played" element={<Played />} />
           <Route path="/account" element={<Suspense fallback={<LoadingOuphe />}><Account /></Suspense>} />
+          <Route path="/register" element={<Suspense fallback={<LoadingOuphe />}><Account /></Suspense>} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/rules" element={<Rules />} />

@@ -48,6 +48,8 @@ else {
 export const playerLink = (code) => `${site}#/${code}`;
 export const ownerLink = (code, key) => `${site}#/own/${code}/${key}`;
 export const leagueLink = (code) => `${site}#/l/${code}`;
+/** For people who don't have the app yet: public/invite. */
+export const inviteLink = () => `${site}invite/`;
 /** Short enough for the remote of a TV. */
 export const tvAddress = () => `${site.replace('https://', '')}tv`;
 export const screenLink = (code) => `${site}#/screen/${code}`;

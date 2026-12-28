@@ -1182,5 +1182,15 @@
  "{0}, one less": "{0}, un de moins",
  "{0}, one more": "{0}, un de plus",
  "{0}: can't be a commander": "{0} : ne peut pas être commandant",
- "Or type {0} on the TV, and there the code {1}.": "Ou tape {0} sur la télé, puis le code {1}."
+ "Or type {0} on the TV, and there the code {1}.": "Ou tape {0} sur la télé, puis le code {1}.",
+ "I run my Magic tournaments with Ouphe Tournaments: pairings, clock and standings on every phone. Get it here:": "J'organise mes tournois Magic avec Ouphe Tournaments : appariements, chrono et classement sur tous les téléphones. Téléchargez-la ici :",
+ "The link leads to a page where your friends can get the app, or open it in the browser, and create their account.": "Le lien mène à une page où vos amis peuvent obtenir l'appli, ou l'ouvrir dans le navigateur, et créer leur compte.",
+ "Invite a friend": "Inviter un ami",
+ "Link and QR code to get the app": "Lien et QR code pour obtenir l'appli",
+ "Link copied": "Lien copié",
+ "Next to you? They can scan this with their camera.": "À côté de vous ? Ils peuvent scanner ce code avec leur appareil photo.",
+ "Send the link": "Envoyer le lien",
+ "Copy the link": "Copier le lien",
+ "Heads": "Face",
+ "Tails": "Pile"
 }

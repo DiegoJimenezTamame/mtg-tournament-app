@@ -1182,5 +1182,15 @@
  "{0}, one less": "{0}、1減らす",
  "{0}, one more": "{0}、1増やす",
  "{0}: can't be a commander": "{0}：統率者にできません",
- "Or type {0} on the TV, and there the code {1}.": "またはテレビで {0} を開き、コード {1} を入力してください。"
+ "Or type {0} on the TV, and there the code {1}.": "またはテレビで {0} を開き、コード {1} を入力してください。",
+ "I run my Magic tournaments with Ouphe Tournaments: pairings, clock and standings on every phone. Get it here:": "Ouphe Tournamentsでマジックの大会を開いています。組み合わせ、時計、順位がみんなのスマホで見られます。こちらから:",
+ "The link leads to a page where your friends can get the app, or open it in the browser, and create their account.": "リンク先のページで、友だちがアプリを入手するかブラウザーで開いて、アカウントを作成できます。",
+ "Invite a friend": "友だちを招待",
+ "Link and QR code to get the app": "アプリを入手するリンクとQRコード",
+ "Link copied": "リンクをコピーしました",
+ "Next to you? They can scan this with their camera.": "すぐ隣にいるなら、カメラでこのコードを読み取ってもらいましょう。",
+ "Send the link": "リンクを送る",
+ "Copy the link": "リンクをコピー",
+ "Heads": "表",
+ "Tails": "裏"
 }

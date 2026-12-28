@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.webkit.WebView;
 import androidx.core.app.NotificationCompat;
@@ -147,6 +148,12 @@ public class NewsPlugin extends Plugin {
 
     private void opened(Intent intent) {
         String url = intent == null ? null : intent.getStringExtra("news");
+        // "Create my account" on the invitation page. A link can only ask for this one page, whatever else it says.
+        Uri link = intent == null ? null : intent.getData();
+        if (url == null && link != null && "ouphetournaments".equals(link.getScheme()) && "register".equals(link.getHost())) {
+            url = "/register";
+            intent.setData(null).setAction(Intent.ACTION_MAIN);
+        }
         if (url == null) return;
         intent.removeExtra("news");
         JSObject data = new JSObject();

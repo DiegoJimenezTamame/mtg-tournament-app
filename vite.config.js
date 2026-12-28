@@ -33,6 +33,7 @@ export default defineConfig(({ mode }) => ({
       { find: '@/lib/translate', replacement: here('./src/stand/translate.js') },
       { find: '@/lib/deckStore', replacement: here('./src/stand/deckStore.js') },
       { find: '@/lib/localStore', replacement: here('./src/stand/localStore.js') },
+      { find: '@/throws', replacement: here('./src/throws') },
       { find: '@', replacement: here('./shared') },
       { find: '~', replacement: here('./src') },
     ],

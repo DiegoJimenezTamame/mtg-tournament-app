@@ -3,7 +3,9 @@ import { Loader2, X } from 'lucide-react';
 import { TablePanel } from './Facing';
 import { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
 import { act, setGame } from '@/lib/gameStore';
+import { still } from '@/lib/mascot';
 import { roll, shuffle } from '@/lib/random';
+import Throw from '@/throws/Throw';
 import { getImageUrl, searchCards } from '@/lib/scryfall';
 import { t } from '@/lib/i18n';
 
@@ -12,12 +14,16 @@ const PILES = {
   scheme: { title: t('Archenemy'), layout: 'scheme', query: 't:scheme -is:funny include:extras', next: t('Next scheme'), what: t('schemes') },
 };
 
+/** The planar die: an arrow to walk on, a star for chaos, four empty sides. */
+const planar = (n) => ({ 1: '➜', 2: '✹' }[n] || '');
+
 /** A shuffled pile of oversized cards from Scryfall: planes or schemes. */
 export default function CardPile({ kind, game, onClose }) {
   const pile = PILES[kind];
   const saved = game.piles?.[kind];
   const [problem, setProblem] = useState('');
   const [die, setDie] = useState('');
+  const [thrown, setThrown] = useState(null);
   const save = (next) => setGame({ ...game, piles: { ...game.piles, [kind]: next } });
 
   const load = async () => {
@@ -54,12 +60,14 @@ export default function CardPile({ kind, game, onClose }) {
   const go = (by) => {
     const at = (saved.at + by + saved.cards.length) % saved.cards.length;
     setDie('');
+    setThrown(null);
     save({ ...saved, at, ongoing: by > 0 && card.ongoing ? [...saved.ongoing, card] : saved.ongoing });
   };
   const rollPlanar = () => {
     const n = roll(6);
     const text = n === 1 ? t('Planeswalk') : n === 2 ? t('Chaos ensues') : t('Nothing happens');
-    setDie(text);
+    setDie('');
+    setThrown({ text, things: [{ sides: 6, value: n, label: planar }] });
     act({ type: 'note', text: t('Planar die: {0}', text) });
   };
   const sideways = kind === 'plane';
@@ -72,7 +80,8 @@ export default function CardPile({ kind, game, onClose }) {
         </div>
       ) : <img key={card.image} src={card.image} alt={card.name} className="mx-auto max-h-[60vh] rounded-xl" />}
       <p className="text-center text-sm mt-2">{card.name} <span className="text-muted-foreground">{t('{0} of {1}', saved.at + 1, saved.cards.length)}</span></p>
-      {sideways && <Plain className="w-full !h-11 mt-3" onClick={rollPlanar}>{die ? <span aria-live="polite"><b>{die}</b>{t(', roll again')}</span> : t('Roll the planar die')}</Plain>}
+      {thrown && <Throw things={thrown.things} animate={!still()} onLand={() => setDie(thrown.text)} className="block w-full h-24 mt-2" />}
+      {sideways && <Plain disabled={thrown && !die} className="w-full !h-11 mt-3" onClick={rollPlanar}>{die ? <span aria-live="polite"><b>{die}</b>{t(', roll again')}</span> : t('Roll the planar die')}</Plain>}
       <div className="grid grid-cols-3 gap-2 mt-2">
         <Plain className="!h-11" onClick={() => go(-1)}>{t('Back')}</Plain>
         <Primary className="col-span-2" onClick={() => go(1)}>{pile.next}</Primary>

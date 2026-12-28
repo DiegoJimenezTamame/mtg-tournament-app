@@ -102,10 +102,10 @@ export function Delete({ user, onDone, onClose }) {
 /** Logging in, a new account, and a forgotten password. Everything else about the account is in Profile.jsx. */
 export default function Account() {
   const navigate = useNavigate();
-  const { key, state } = useLocation();
+  const { key, pathname, state } = useLocation();
   const { toast } = useToast();
   const { user } = useAccount();
-  const [mode, go] = useState(state?.mode || 'login');
+  const [mode, go] = useState(state?.mode || (pathname === '/register' ? 'register' : 'login'))   /* /register: from the invitation */;
   useEffect(() => { startAccount(); }, []);
   const inside = Boolean(user) && mode !== 'recover' && mode !== 'new';
   // Back to where it was opened: the profile, the history or a decklist.

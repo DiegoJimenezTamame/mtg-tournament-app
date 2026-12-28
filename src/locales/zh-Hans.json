@@ -1182,5 +1182,15 @@
  "{0}, one less": "{0}，减一",
  "{0}, one more": "{0}，加一",
  "{0}: can't be a commander": "{0}：不能作指挥官",
- "Or type {0} on the TV, and there the code {1}.": "或在电视上打开 {0}，再输入代码 {1}。"
+ "Or type {0} on the TV, and there the code {1}.": "或在电视上打开 {0}，再输入代码 {1}。",
+ "I run my Magic tournaments with Ouphe Tournaments: pairings, clock and standings on every phone. Get it here:": "我用 Ouphe Tournaments 举办万智牌比赛：配对、计时和排名都在每个人的手机上。在这里获取：",
+ "The link leads to a page where your friends can get the app, or open it in the browser, and create their account.": "链接会打开一个页面，你的朋友可以在那里获取应用或在浏览器中打开，并创建账号。",
+ "Invite a friend": "邀请朋友",
+ "Link and QR code to get the app": "获取应用的链接和二维码",
+ "Link copied": "链接已复制",
+ "Next to you? They can scan this with their camera.": "就在身边？让他们用相机扫描这个二维码。",
+ "Send the link": "发送链接",
+ "Copy the link": "复制链接",
+ "Heads": "正面",
+ "Tails": "反面"
 }

@@ -15,9 +15,9 @@ function walk(file) {
   if (seen.has(file)) return;
   seen.add(file);
   const follow = (from) => {
-      if (!from || !/^[@~.]/.test(from) || from.startsWith('@/lib/i18n') || /\.css$/.test(from) || /^@[^/]/.test(from)) return;
+      if (!from || !/^[@~.]/.test(from) || from.startsWith('@/lib/i18n') || /\.(css|webp)$/.test(from) || /^@[^/]/.test(from)) return;
       const stand = { '@/lib/profile': 'profile', '@/lib/deckStore': 'deckStore', '@/lib/translate': 'translate', '@/lib/localStore': 'localStore', '@/lib/scanner': 'scanner', '@/api/base44Client': 'base44Client' }[from];
-      const start = stand ? `${here}stand/${stand}` : from === '@/components/mtg/ManaSymbol' ? `${here}components/ManaSymbol` : from.startsWith('@/') ? shared + from.slice(2) : from.startsWith('~/') ? here + from.slice(2) : path.resolve(path.dirname(file), from);
+      const start = stand ? `${here}stand/${stand}` : from === '@/components/mtg/ManaSymbol' ? `${here}components/ManaSymbol` : from.startsWith('@/throws/') ? here + from.slice(2) : from.startsWith('@/') ? shared + from.slice(2) : from.startsWith('~/') ? here + from.slice(2) : path.resolve(path.dirname(file), from);
       const found = ['', '.js', '.jsx'].map((end) => start + end).find((f) => fs.existsSync(f) && fs.statSync(f).isFile());
       if (!found) throw new Error(`${file}: ${from}`);
       walk(found);

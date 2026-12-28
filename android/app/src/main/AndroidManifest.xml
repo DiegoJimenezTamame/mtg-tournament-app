@@ -18,7 +18,15 @@
             android:label="@string/app_name"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
-            android:exported="true" />
+            android:exported="true">
+            <!-- The button "create my account" on the invitation page: public/invite. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ouphetournaments" android:host="register" />
+            </intent-filter>
+        </activity>
 
         <!-- One icon for each palette of the Ouphe; OupheIcon shows one of them. -->
         <activity-alias android:name=".MainActivity" android:targetActivity=".OupheActivity" android:exported="true" android:icon="@mipmap/ic_ouphe_classic" android:roundIcon="@mipmap/ic_ouphe_classic" android:label="@string/app_name">

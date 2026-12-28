@@ -152,6 +152,7 @@ With an account, your profile opens everything you have played:
 
 - Send a tournament by WhatsApp or any other app: a **picture** with the name, the date, the QR code and the letters, and the link beside it.
 - The link opens the tournament and asks right away: **Join tournament**.
+- **Invite a friend** in Settings: a link and QR code to a page with the download, the browser version and the way to an account, in 11 languages.
 
 </td>
 <td width="34%"><img src="docs/invitation.webp" alt="An invitation" /></td>
@@ -232,6 +233,7 @@ In the Android app they also arrive with the screen off, while a tournament is g
 
 - **Rules**, as in Ouphe Collector: what a card does in plain words, its official rulings, the complete rules, and the tournament rules and penalties for judges.
 - **Life counter**, as in Ouphe Collector: for one against one, teams and Commander, with commander damage. From a match it opens with the right names and life.
+- **Coin and dice** thrown in 3D: a coin with the Ouphe on it and any die, also to see who goes first ([pictures](docs/throws.webp), [src/throws](src/throws/README.md)).
 
 </td>
 </tr>
@@ -398,6 +400,7 @@ src/pages/run/    The organizer's four tabs
 src/components/   Clock, matches, standings, draft tables, QR code
 src/locales/      Translations
 src/opening/      The opening, ready to copy into other Ouphe apps
+src/throws/       Coin and dice in 3D, the same folder as in Ouphe Collector
 src/stand/        Small stand-ins for parts of Ouphe Collector this app doesn't need
 shared/           Look, panels, rules, life counter and the Ouphe, from Ouphe Collector
 server/           Tables and functions of the server

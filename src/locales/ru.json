@@ -1182,5 +1182,15 @@
  "{0}, one less": "{0}, на один меньше",
  "{0}, one more": "{0}, на один больше",
  "{0}: can't be a commander": "{0}: не может быть командиром",
- "Or type {0} on the TV, and there the code {1}.": "Или введите на телевизоре {0}, а там код {1}."
+ "Or type {0} on the TV, and there the code {1}.": "Или введите на телевизоре {0}, а там код {1}.",
+ "I run my Magic tournaments with Ouphe Tournaments: pairings, clock and standings on every phone. Get it here:": "Я провожу турниры по Magic с Ouphe Tournaments: пары, часы и таблица на каждом телефоне. Скачать здесь:",
+ "The link leads to a page where your friends can get the app, or open it in the browser, and create their account.": "По ссылке открывается страница, где друзья могут скачать приложение или открыть его в браузере и создать учётную запись.",
+ "Invite a friend": "Пригласить друга",
+ "Link and QR code to get the app": "Ссылка и QR-код для загрузки",
+ "Link copied": "Ссылка скопирована",
+ "Next to you? They can scan this with their camera.": "Друг рядом? Пусть наведёт камеру на этот код.",
+ "Send the link": "Отправить ссылку",
+ "Copy the link": "Скопировать ссылку",
+ "Heads": "Орёл",
+ "Tails": "Решка"
 }

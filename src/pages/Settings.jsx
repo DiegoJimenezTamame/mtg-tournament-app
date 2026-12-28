@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ShieldCheck, UserRound } from 'lucide-react';
+import { ShieldCheck, UserPlus, UserRound } from 'lucide-react';
 import { Heading } from '@/components/mtg/BottomSheet';
 import OuphePicture from '@/components/mtg/OuphePicture';
 import OupheSkins from '@/components/mtg/OupheSkins';
@@ -10,6 +10,7 @@ import { language, PRINTED, t } from '@/lib/i18n';
 import { FONTS, SKINS } from '@/lib/look';
 import { oupheSkin } from '@/lib/oupheSkins';
 import { getSettings, saveSettings } from '@/lib/settings';
+import Invite from '~/components/Invite';
 import Page, { Row, Toggle } from '~/components/Page';
 import { GROUPS } from '~/lib/news';
 import { isOff, toggleGroup, turnOff, turnOn, wantsNews } from '~/lib/watch';
@@ -65,9 +66,11 @@ export default function Settings() {
   const { user } = useAccount();
   const set = (changes) => setSettings(saveSettings(changes));
   if (params.get('page') === 'ouphe') return <Page title={t('Customize your Ouphe')} back="/settings" move="comb"><OupheSkins /></Page>;
+  if (params.get('page') === 'invite') return <Page title={t('Invite a friend')} back="/settings" move="wave"><Invite /></Page>;
   return (
     <Page title={t('Settings')} move="gear">
       <Row Icon={UserRound} title={t('Profile')} detail={user ? user.email : t('Your name and your Ouphe account')} onClick={() => navigate('/profile')} />
+      <Row Icon={UserPlus} title={t('Invite a friend')} detail={t('Link and QR code to get the app')} onClick={() => setParams({ page: 'invite' })} />
       <Notifications />
       <Heading>{t('Language')}</Heading>
       <Choices label={t('Language')} value={language} onChange={(next) => { saveSettings({ language: next }); window.location.reload(); }} options={Object.entries(PRINTED).map(([id, label]) => ({ id, label }))} />

@@ -165,6 +165,10 @@ def around(browser):
 
 def tools(browser):
     p = phone(browser, 'tools', side='play'); tab(p, 'Rules'); p.get_by_label('Card', exact=True).fill('goblin'); tap(p, 'Goblin Guide'); sees(p, 'Haste'); sees(p, 'If the target is illegal'); shot(p, 'rules'); tab(p, 'Life'); sees(p, 'Starting life'); shot(p, 'life-setup'); tap(p, 'Start'); p.wait_for_url(re.compile('play/table')); shot(p, 'life-table')
+    p.get_by_role('button', name='Menu').first.click(); p.wait_for_timeout(600); shot(p, 'life-menu'); p.get_by_role('button', name=re.compile('^Dice')).first.click(); sees(p, 'Tap a die or the coin'); p.get_by_role('button', name='d20', exact=True).click(); expect(p.locator('[aria-live] .title').first).to_have_text(re.compile('^[0-9]+$')); shot(p, 'throw-die')
+    p.get_by_role('button', name=re.compile('^Flip')).first.click(); p.wait_for_timeout(500); p.screenshot(path=f'{SHOTS}/throw-air.png'); expect(p.locator('[aria-live] .sr-only')).to_have_text(re.compile('^(Heads|Tails)$')); shot(p, 'throw-coin')
+    f = phone(browser, 'invites', hash_='#/settings'); tap(f, 'Invite a friend', exact=False); assert f.locator('[data-qr]').get_attribute('data-qr').endswith('/invite/'); shot(f, 'invite')
+    a = phone(browser, 'a friend', hash_='invite/index.html'); sees(a, 'Open in the browser'); shot(a, 'invite-page'); a.get_by_label('Language').select_option('es'); sees(a, 'Te han invitado'); r = phone(browser, 'new account', hash_='#/register'); sees(r, 'Create your account')
 
 def pods(browser):
     boss = phone(browser, 'pods', skin='teal'); tap(boss, 'New tournament'); boss.get_by_role('radio', name=re.compile('^Commander')).click(); boss.get_by_role('switch').first.click(); tap(boss, 'Create'); sees(boss, 'Everything stays on this phone'); tab(boss, 'Players')

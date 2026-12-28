@@ -1182,5 +1182,15 @@
  "{0}, one less": "{0}, 하나 줄이기",
  "{0}, one more": "{0}, 하나 늘리기",
  "{0}: can't be a commander": "{0}: 커맨더가 될 수 없음",
- "Or type {0} on the TV, and there the code {1}.": "또는 TV에서 {0}을(를) 열고 코드 {1}을(를) 입력하세요."
+ "Or type {0} on the TV, and there the code {1}.": "또는 TV에서 {0}을(를) 열고 코드 {1}을(를) 입력하세요.",
+ "I run my Magic tournaments with Ouphe Tournaments: pairings, clock and standings on every phone. Get it here:": "Ouphe Tournaments로 매직 대회를 열고 있어요. 대진, 시계, 순위를 모두의 휴대폰에서 볼 수 있어요. 여기서 받으세요:",
+ "The link leads to a page where your friends can get the app, or open it in the browser, and create their account.": "링크를 열면 친구들이 앱을 받거나 브라우저에서 열고 계정을 만들 수 있는 페이지가 나옵니다.",
+ "Invite a friend": "친구 초대",
+ "Link and QR code to get the app": "앱을 받는 링크와 QR 코드",
+ "Link copied": "링크를 복사했습니다",
+ "Next to you? They can scan this with their camera.": "옆에 있다면 카메라로 이 코드를 스캔하면 됩니다.",
+ "Send the link": "링크 보내기",
+ "Copy the link": "링크 복사",
+ "Heads": "앞면",
+ "Tails": "뒷면"
 }

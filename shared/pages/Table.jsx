@@ -13,6 +13,7 @@ import { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
 import { feedback, setTable } from '@/lib/device';
 import { clock, clockOf, newGame, sideName, stateOf, teamName } from '@/lib/game';
 import { act, redoLast, setGame, undoLast, useGame } from '@/lib/gameStore';
+import { still } from '@/lib/mascot';
 import { highRoll, roll } from '@/lib/random';
 import { getSettings } from '@/lib/settings';
 import { layoutOf, layoutsFor } from '@/lib/tableLayout';
@@ -33,6 +34,7 @@ function Board({ game }) {
   const [now, setNow] = useState(Date.now());
   const [panel, setPanel] = useState(null);     // { name, p }
   const [rolls, setRolls] = useState(null);     // { rolls, winner } while shown on the seats
+  const [rolling, setRolling] = useState(false);   // the dice of who goes first are in the air
   const [looked, setLooked] = useState(null);   // the finished position the players dismissed
   const board = useRef(null);
   const leaving = useRef(false);
@@ -67,6 +69,7 @@ function Board({ game }) {
 
   const goesFirst = (index, list = []) => {
     setRolls({ rolls: list, winner: index });
+    setRolling(list.length > 0 && !still());
     act({ type: 'first', p: state.sides[index].members[0] });
     close();
   };
@@ -104,6 +107,7 @@ function Board({ game }) {
             <Seat
               game={game} state={state} index={i} turn={s.turn}
               roll={rolls && (rolls.rolls.length || rolls.winner === i) ? { rolls: rolls.rolls[i] || [], first: rolls.winner === i } : null}
+              rolling={!!rolls && rolling} onLanded={() => setRolling(false)}
               onLife={(p, by) => { setRolls(null); act({ type: 'life', p, by }); }}
               onOpen={(p) => open('player', p)}
               onEndTurn={() => act({ type: 'turn' })}

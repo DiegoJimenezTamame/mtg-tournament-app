@@ -1,10 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Castle, Crown, Ellipsis, Landmark, Minus, Plus, Skull, Swords } from 'lucide-react';
 import { COUNTER_ICONS } from './counterIcons';
 import Facing from './Facing';
+import { still } from '@/lib/mascot';
 import { getSettings } from '@/lib/settings';
 import { clock, clockOf, COUNTERS, LETHAL_COMMANDER, nameOf, sourcesOf } from '@/lib/game';
 import { t } from '@/lib/i18n';
+import Throw from '@/throws/Throw';
 
 const HOLD = 450;
 const REPEAT = 650;
@@ -110,12 +112,14 @@ function Chips({ config, state, p }) {
   );
 }
 
-export default function Seat({ game, state, index, turn, roll, onLife, onOpen, onEndTurn }) {
+export default function Seat({ game, state, index, turn, roll, rolling, onLanded, onLife, onOpen, onEndTurn }) {
   const { config } = game;
   const side = state.sides[index];
   const change = useRecentChange(side.life);
   const names = side.members.map((p) => nameOf(config, p));
-  const mine = state.active === index;
+  const mine = state.active === index && !rolling;   // nobody knows before the dice lie still
+  const last = roll?.rolls[roll.rolls.length - 1];
+  const die = useMemo(() => (last ? [{ sides: 20, value: last }] : null), [last]);
   const time = config.timer.mode === 'round' ? null : clockOf(config, state, index);
   const life = (by) => {
     if (getSettings().vibrate) navigator.vibrate?.(Math.abs(by) > 1 ? 25 : 10);
@@ -145,8 +149,9 @@ export default function Seat({ game, state, index, turn, roll, onLife, onOpen, o
         <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
           {roll?.rolls.length > 0 ? (
             <>
-              <span className={`life-total ${roll.first ? '' : 'opacity-60'}`}>{roll.rolls[roll.rolls.length - 1]}</span>
-              {roll.rolls.length > 1 && <span className="text-sm">{t('after {0}', roll.rolls.slice(0, -1).join(', '))}</span>}
+              <Throw things={die} animate={!still()} onLand={onLanded} room={0.84} most={50} className={`absolute inset-0 w-full h-full transition-opacity ${roll.first || rolling ? '' : 'opacity-50'}`} />
+              <span className="sr-only">{last}</span>
+              {!rolling && roll.rolls.length > 1 && <span className="absolute top-10 text-sm">{t('after {0}', roll.rolls.slice(0, -1).join(', '))}</span>}
             </>
           ) : (
             <span className="relative">
@@ -154,7 +159,7 @@ export default function Seat({ game, state, index, turn, roll, onLife, onOpen, o
               {change !== 0 && <span className="absolute left-full top-0 ml-1 text-xl font-bold">{change > 0 ? `+${change}` : `−${-change}`}</span>}
             </span>
           )}
-          {roll?.first && <span className="mt-1 px-3 py-1 rounded-lg bg-action text-action-on font-bold [text-shadow:none]">{t('Goes first')}</span>}
+          {roll?.first && !rolling && <span className="absolute top-1 px-3 py-0.5 rounded-lg text-sm bg-action text-action-on font-bold [text-shadow:none]">{t('Goes first')}</span>}
           {side.out && !roll && <span className="flex items-center gap-1.5 text-sm font-semibold"><Skull size={16} />{side.why}</span>}
         </div>
 
@@ -169,7 +174,7 @@ export default function Seat({ game, state, index, turn, roll, onLife, onOpen, o
           {time && <span className={`text-sm font-bold tabular-nums px-1.5 rounded-md ${time.down && time.ms < 0 ? 'bg-bad text-background [text-shadow:none]' : 'bg-black/40'}`}>{clock(time.ms)}</span>}
           {mine && !side.out && <button type="button" onClick={onEndTurn} className="pointer-events-auto h-9 px-3 ml-1 rounded-lg bg-action text-action-on text-sm font-bold [text-shadow:none] whitespace-nowrap">{t('End turn')}</button>}
         </div>
-        {(mine || roll?.first) && <div className="absolute inset-0 pointer-events-none border-[3px] border-action" />}
+        {(mine || (roll?.first && !rolling)) && <div className="absolute inset-0 pointer-events-none border-[3px] border-action" />}
       </section>
     </Facing>
   );

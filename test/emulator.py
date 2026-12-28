@@ -61,6 +61,7 @@ tap('Choose where'); tap('Use my location'); time.sleep(3); shot('permission'); 
 tap("(?i)don.*t allow", 3); time.sleep(3); shot('near-zip'); sees('ZIP or postcode'); write('10001'); no_keyboard(); tap('Show what is around'); time.sleep(12); shot('near')
 say('EVENTS', texts()[:60]); tap('Shops'); time.sleep(6); shot('shops'); say('SHOPS', texts()[:60]); say(adb('logcat', '-d', '-s', 'Capacitor/Console')[-1500:])
 tap('Rules'); sees('For organizers and judges'); shot('rules'); tap('Life'); sees('Starting life'); shot('life'); tap('Home')
+sh(f"am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ouphetournaments://register {APP}"); sees('Create your account'); shot('invited'); sh('input keyevent BACK'); time.sleep(2)
 tap('Organize'); sees('Who is playing tonight\\?'); shot('organize'); tap('New tournament'); sees('What is played'); shot('new'); tap('Create')
 code = sees('[A-HJ-KM-NP-Z2-9]{6}', 20); shot('signup')   # this comes from the real server
 # Notifications: with the app in the background and the screen off, somebody joins from somewhere else.
