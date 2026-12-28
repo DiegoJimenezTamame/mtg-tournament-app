@@ -1,4 +1,5 @@
 -- Ouphe Tournaments 1.2: the Ouphe account, which is optional. Run after tournaments-1.1.sql.
+-- Some texts below are split in two: Supabase's SQL editor would take a variable for a new table and add a line that fails.
 -- Versions 1.0 and 1.1 of the app keep working, and so does everybody without an account.
 
 -- Which tournaments belong to an account. player is '' for the organizer.
@@ -84,9 +85,9 @@ begin
 end $$;
 select tour.patch('public.tour_get(text, bigint, bigint, text, text)', 't.owner = tour.mark_of(p_key)', 'tour.owns(t, p_key)');
 select tour.patch('public.tour_save(text, text, bigint, jsonb, boolean)', 'if t.owner <> tour.mark_of(p_key) then', 'if not tour.owns(t, p_key) then');
-select tour.patch('public.tour_join(text, text, text, text, text)', 'select player into v_id from public.tournament_players where tournament = t.id and token = tour.mark_of(p_token);', 'select x into v_id from tour.player_of(t.id, p_token) x where x is not null;');
-select tour.patch('public.tour_act(text, text, text, text, jsonb)', 'select player into v_me from public.tournament_players where tournament = t.id and token = tour.mark_of(p_token);', 'select x into v_me from tour.player_of(t.id, p_token) x where x is not null;');
-select tour.patch('public.tour_release(text, text, text)', 'select id into v_id from public.tournaments where code = upper(p_code) and owner = tour.mark_of(p_key);', 'select t.id into v_id from public.tournaments t where t.code = upper(p_code) and tour.owns(t, p_key);');
+select tour.patch('public.tour_join(text, text, text, text, text)', 'select player in' || 'to v_id from public.tournament_players where tournament = t.id and token = tour.mark_of(p_token);', 'select x in' || 'to v_id from tour.player_of(t.id, p_token) x where x is not null;');
+select tour.patch('public.tour_act(text, text, text, text, jsonb)', 'select player in' || 'to v_me from public.tournament_players where tournament = t.id and token = tour.mark_of(p_token);', 'select x in' || 'to v_me from tour.player_of(t.id, p_token) x where x is not null;');
+select tour.patch('public.tour_release(text, text, text)', 'select id in' || 'to v_id from public.tournaments where code = upper(p_code) and owner = tour.mark_of(p_key);', 'select t.id in' || 'to v_id from public.tournaments t where t.code = upper(p_code) and tour.owns(t, p_key);');
 select tour.patch('public.tour_delete(text, text)', 'delete from public.tournaments where code = upper(p_code) and owner = tour.mark_of(p_key)', 'delete from public.tournaments t where t.code = upper(p_code) and tour.owns(t, p_key)');
 drop function tour.patch(regprocedure, text, text);
 
@@ -99,14 +100,14 @@ begin
 end $$;
 create trigger name_freed after delete on public.tournament_players for each row execute function tour.name_freed();
 
--- Puts a tournament into the account of whoever is logged in. The secret proves that it is his.
+-- Adds a tournament to the account of whoever is logged in. The secret proves that it is his.
 create function public.tour_link(p_code text, p_secret text, p_player text default '') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare t public.tournaments; v_user uuid := auth.uid(); v_role text;
 begin
   if v_user is null then raise exception 'no_account'; end if;
-  select * into t from public.tournaments where code = upper(p_code) for share;
-  if not found then return jsonb_build_object('problem', 'gone'); end if;
+  t := (select x from public.tournaments x where x.code = upper(p_code) for share);
+  if t.id is null then return jsonb_build_object('problem', 'gone'); end if;
   v_role := case when tour.owns(t, p_secret) then '' else tour.player_of(t.id, p_secret) end;
   if v_role is null or v_role <> coalesce(p_player, '') then return jsonb_build_object('problem', 'unknown'); end if;
   if (select count(*) from public.tournament_members m where m.user_id = v_user) >= 2000 then raise exception 'full'; end if;
@@ -121,9 +122,9 @@ declare v_user uuid := auth.uid(); m public.tournament_members;
 begin
   if v_user is null then raise exception 'no_account'; end if;
   if length(p_secret) not between 32 and 100 then raise exception 'bad_key'; end if;
-  select x.* into m from public.tournament_members x join public.tournaments t on t.id = x.tournament
-    where x.user_id = v_user and t.code = upper(p_code) and x.player = coalesce(p_player, '');
-  if not found then return jsonb_build_object('problem', 'gone'); end if;
+  m := (select x from public.tournament_members x join public.tournaments t on t.id = x.tournament
+    where x.user_id = v_user and t.code = upper(p_code) and x.player = coalesce(p_player, ''));
+  if m.user_id is null then return jsonb_build_object('problem', 'gone'); end if;
   insert into public.tournament_keys (tournament, mark, user_id, player) values (m.tournament, tour.mark_of(p_secret), v_user, m.player) on conflict do nothing;
   delete from public.tournament_keys k where k.user_id = v_user and k.tournament = m.tournament and k.player = m.player
     and k.mark not in (select n.mark from public.tournament_keys n where n.user_id = v_user and n.tournament = m.tournament and n.player = m.player order by n.created_at desc limit 20);
