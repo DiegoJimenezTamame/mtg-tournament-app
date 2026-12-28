@@ -22,7 +22,7 @@
 ## How to change it
 - **Texts**: `t('English text')` in the code and the same key in the ten files of `src/locales`. `node test/translations.mjs` finds what is missing.
 - **Page**: every push to `master` publishes it on `gh-pages`.
-- **App**: raise `versionName` in `android/app/build.gradle`. The signed APK is built where the key is, which is a private place, and goes on the branch `apk` as `OupheTournaments.apk`. The key must never come here, not even in a commit that is removed later.
+- **App**: raise `versionName` in `android/app/build.gradle`, then push the commit to the branch `release`. `release.yml` builds it, signs it with the secret `APP_KEY`, tries it on an emulator (log and pictures on the branch `apk-test`) and only then puts it on the branch `apk` as `OupheTournaments.apk`. The key must never be committed, and GitHub can't show a secret again, so the owner keeps a copy. Without the same key nobody can update the app.
 - **Server changes** have to keep the version before working: phones update at different times.
 - **Icons and manifest**: `python3 android/tools/make.py`.
 - Every text in 10 languages plus English, English by default. Everything free.
