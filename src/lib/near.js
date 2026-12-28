@@ -87,7 +87,8 @@ function readEvent(e) {
   const id = text(String(e?.eventId ?? e?.id ?? ''));
   if (!id || !Number.isFinite(at)) return null;
   const cost = Number(e.cost?.amount ?? e.cost);
-  return { id, at, name: text(e.name) || text(e.title) || nice(e.format), store: String(e.organizationId ?? ''), format: nice(e.format), zone: text(e.timeZone), address: text(e.streetAddress) || text(e.address), cost: cost > 0 ? cost : 0, currency: text(e.currency || e.costCurrency || e.cost?.currency), about: text(e.description).slice(0, 1200), tags: (Array.isArray(e.tags) ? e.tags : []).map(String), status: text(e.status) };
+  return { id, at, name: text(e.name) || text(e.title) || nice(e.format), store: String(e.organizationId ?? ''), format: nice(e.format).replace(/(\D)\d$/, '$1').trim(),   // Wizards calls one of them Commander2
+    zone: text(e.timeZone), address: text(e.streetAddress) || text(e.address), cost: cost > 0 ? cost : 0, currency: text(e.currency || e.costCurrency || e.cost?.currency), about: text(e.description).slice(0, 1200), tags: (Array.isArray(e.tags) ? e.tags : []).map(String), status: text(e.status) };
 }
 const isMagic = (e) => !/dungeons|d&d|\bdnd\b|adventurers league/i.test(`${e.format} ${e.name} ${e.tags.join(' ')}`);
 
