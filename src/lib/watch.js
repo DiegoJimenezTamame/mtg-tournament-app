@@ -7,10 +7,10 @@ import { t } from '@/lib/i18n';
 import { getSettings, saveSettings } from '@/lib/settings';
 import { look, onLive, seenOf, signal } from '~/lib/live';
 import { clockNews, organizerNews, playerNews } from '~/lib/news';
-import { allMine, allPlays, onNews, onStore, sync } from '~/lib/store';
+import { allPlays, allRuns, onNews, onStore, sync } from '~/lib/store';
 import { nameIn, outcome } from '~/lib/words';
 
-const News = registerPlugin('News');
+export const News = registerPlugin('News');
 const TOUCHED = 'ouphe_followed';
 const LONG = 12 * 60 * 60 * 1000;   // a tournament nobody has opened for this long is over for this phone
 const read = () => { try { return JSON.parse(localStorage.getItem(TOUCHED)) || {}; } catch { return {}; } };
@@ -53,6 +53,7 @@ function words(e, state, me) {
     default: return null;
   }
 }
+export const showNews = (note) => { show(note)?.catch?.(() => {}); };
 const LOUD = new Set(['round', 'moved', 'bye', 'seat', 'time', 'call', 'dispute', 'disputed', 'ready', 'extra']);
 
 // ---------------------------------------------------------------- telling
@@ -112,11 +113,11 @@ export function follow(code) {
 }
 const lately = (code) => Date.now() - (followed[code] || 0) < LONG;
 const playsNow = () => allPlays().filter((p) => p.player && lately(p.code) && !seenOf(p.code)?.gone && !(seenOf(p.code)?.state?.status === 'done' && last.get(`${p.code} ${p.player}`)?.state.status === 'done'));
-const runsNow = () => allMine().filter((r) => r.code && !r.lost && r.state.status !== 'done' && lately(r.code));
+const runsNow = () => allRuns().filter((r) => r.code && !r.lost && r.state.status !== 'done' && lately(r.code));
 
 onLive((code, { state }) => { const p = state && allPlays().find((x) => x.code === code && x.player); if (p) saw(code, p.player, state, `/p/${code}`); });
 onNews((id, before, after) => {
-  const r = allMine().find((x) => x.id === id);
+  const r = allRuns().find((x) => x.id === id);
   if (!r?.code) return;
   organizerNews(before, after).forEach((e) => tell(e, { state: after, me: null, code: r.code, url: `/run/${id}` }));
 });

@@ -24,7 +24,7 @@ import java.lang.ref.WeakReference;
 @CapacitorPlugin(name = "News", permissions = @Permission(alias = "news", strings = { "android.permission.POST_NOTIFICATIONS" }))
 public class NewsPlugin extends Plugin {
 
-    private static final String LOUD = "loud";
+    static final String LOUD = "loud";
     private static final String CALM = "calm";
     static final String FOLLOWING = "following";
     private static WeakReference<NewsPlugin> running = new WeakReference<>(null);
@@ -124,6 +124,13 @@ public class NewsPlugin extends Plugin {
         } catch (RuntimeException e) {
             call.reject(String.valueOf(e.getMessage()));   // Android only allows it while the app is on the screen
         }
+    }
+
+    /** Which leagues to look after while the app is closed: see LeagueJob. { config } */
+    @PluginMethod
+    public void leagues(PluginCall call) {
+        LeagueJob.set(getContext(), call.getString("config", "{}"));
+        call.resolve();
     }
 
     @PluginMethod

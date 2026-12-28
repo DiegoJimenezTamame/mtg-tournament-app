@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardList, LogIn, Plus, QrCode, Swords, UserRound } from 'lucide-react';
+import { ClipboardList, LogIn, Plus, QrCode, Swords, Trophy, UserRound } from 'lucide-react';
 import BottomSheet, { Heading, Plain } from '@/components/mtg/BottomSheet';
 import OuphePicture from '@/components/mtg/OuphePicture';
 import { useToast } from '@/components/ui/use-toast';
@@ -12,8 +12,9 @@ import Page, { Big, field, Note, Row, Second } from '~/components/Page';
 import { elsewhere, openFromAccount, useAccount } from '~/lib/account';
 import { readLink } from '~/lib/api';
 import { setSide, useSide } from '~/lib/side';
-import { useMine, usePlays } from '~/lib/store';
-import { crowdText, day, statusText, whatName } from '~/lib/words';
+import { isOver, real } from '~/lib/league';
+import { useFollows, useLeagues, useMine, usePlays } from '~/lib/store';
+import { atText, crowdText, day, eventsText, playersText, spanText, statusText, whatName } from '~/lib/words';
 
 function Join({ onClose }) {
   const navigate = useNavigate();
@@ -69,10 +70,12 @@ function Elsewhere({ list }) {
     try { const to = await openFromAccount(x); if (to) navigate(to); else toast({ title: t('There is no tournament with this code.') }); } catch { toast({ title: t('No connection. Try again.') }); }
     setBusy('');
   };
-  const status = { signup: t('Sign-up open'), done: t('Finished') };
+  const status = { signup: t('Sign-up open'), done: t('Finished'), 'league-end': t('Finished') };
   return list.map((x) => <div key={x.code + x.player} data-elsewhere className={busy === x.code ? 'opacity-50' : ''}><Row title={x.title} detail={[x.player ? t('You play as {0}', x.name || '?') : status[x.status] || t('Going on'), x.made && day(x.made), t('from your account')].filter(Boolean).join(' · ')} onClick={() => !busy && open(x)} /></div>);
 }
 const mineLine = (r) => `${statusText(r.state)} · ${whatName(r.state)} · ${crowdText(r.state)}${r.state.made ? ` · ${day(r.state.made)}` : ''}`;
+const nextOf = (l) => { const at = Object.values(l.plan || {}).filter(([x, off]) => !off && x > Date.now() - 12 * 36e5).map(([x]) => x).sort((a, b) => a - b)[0]; return at ? t('Next: {0}', atText(at)) : ''; };
+const LeagueRow = ({ r }) => { const navigate = useNavigate(); const s = r.state; const n = s.events.filter((e) => e.done).length; return <Row Icon={Trophy} title={s.name} detail={[isOver(s) ? t('Finished') : spanText(s), eventsText(n), playersText(new Set(s.players.map((p) => real(s, p.id))).size)].filter(Boolean).join(' · ')} onClick={() => navigate(`/league/${r.id}`)} />; };
 const Invite = ({ children }) => { const navigate = useNavigate(); return <div className="mt-6"><Row Icon={UserRound} title={t('Log in with your Ouphe account')} detail={children} onClick={() => navigate('/profile')} /></div>; };
 
 function PlayHome() {
@@ -81,6 +84,7 @@ function PlayHome() {
   const account = useAccount();
   const mine = useMine();
   const plays = usePlays();
+  const follows = useFollows();
   const recent = plays.filter((p) => Date.now() - p.at < 16 * 60 * 60 * 1000).slice(0, 3);
   const there = elsewhere(account, mine, plays).filter((x) => x.player && x.status !== 'done').slice(0, 5);
   return (
@@ -90,6 +94,7 @@ function PlayHome() {
       {recent.length + there.length > 0 && <Heading>{t('Going on')}</Heading>}
       {recent.map((p) => <Row key={p.code} title={p.title || p.code} detail={t('You play as {0}', p.name || '?')} onClick={() => navigate(`/p/${p.code}`)} />)}
       <Elsewhere list={there} />
+      {follows.length > 0 && <><Heading>{t('My leagues')}</Heading>{follows.slice(0, 5).map((l) => <Row key={l.code} Icon={Trophy} title={l.name} detail={nextOf(l) || (l.as && t('You play as {0}', l.as))} onClick={() => navigate(`/l/${l.code}`)} />)}</>}
       <Heading>{t('Events near you')}</Heading>
       <Near view="events" />
       {joining && <Join onClose={() => setJoining(false)} />}
@@ -104,7 +109,10 @@ function OrganizeHome() {
   const mine = useMine();
   const plays = usePlays();
   const [all, setAll] = useState(false);
-  const there = elsewhere(account, mine, plays).filter((x) => !x.player);
+  const leagues = useLeagues();
+  const away = elsewhere(account, [...mine, ...leagues], plays).filter((x) => !x.player);
+  const there = away.filter((x) => !/^league/.test(x.status || ''));
+  const others = away.filter((x) => /^league/.test(x.status || ''));
   const shown = all ? there : there.filter((x) => x.status !== 'done').concat(there.filter((x) => x.status === 'done').slice(0, 5));
   const help = async () => {
     try {
@@ -126,6 +134,10 @@ function OrganizeHome() {
       {mine.map((r) => <Row key={r.id} title={r.state.name} detail={mineLine(r)} onClick={() => navigate(`/run/${r.id}`)} />)}
       <Elsewhere list={shown} />
       {shown.length < there.length && <Plain className="w-full !h-12 mt-3" onClick={() => setAll(true)}>{t('Show more')}</Plain>}
+      <Heading>{t('Leagues')}</Heading>
+      {leagues.map((r) => <LeagueRow key={r.id} r={r} />)}
+      <Elsewhere list={others} />
+      <Row Icon={Plus} title={t('New league')} detail={t('Several events, one table')} onClick={() => navigate('/league')} />
       {onPhone && <div className="mt-6"><Row Icon={QrCode} title={t('Help another organizer')} detail={t('Scan the code on the other phone, under More')} onClick={help} /></div>}
       {!account.user && <Invite>{t('Optional. Then your tournaments open on every phone.')}</Invite>}
     </Main>

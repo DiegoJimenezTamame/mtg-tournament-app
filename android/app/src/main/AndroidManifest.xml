@@ -150,6 +150,9 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Tells players and organizers of a running tournament about pairings, the clock and calls" />
         </service>
 
+        <!-- Looks every few hours whether a league has moved a date. -->
+        <service android:name=".LeagueJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -159,9 +162,14 @@
         </provider>
     </application>
 
+    <!-- To see whether the phone has a camera app: it takes the photos for the poster of a league. -->
+    <queries><intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent></queries>
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- So that the look at the leagues goes on after the phone was switched off. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Notifications about a tournament that is going on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

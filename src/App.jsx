@@ -12,12 +12,16 @@ import CollectorTable from '@/pages/Table';
 import { MyDecklist, TheirDecklist } from '~/pages/Decklist';
 import Opening from '~/opening/Opening';
 import Home, { Shops } from '~/pages/Home';
+import League, { OwnLeague } from '~/pages/League';
+import LeagueForm from '~/pages/LeagueForm';
 import New from '~/pages/New';
 import Own from '~/pages/Own';
 import Play from '~/pages/Play';
 import Played from '~/pages/Played';
+import Poster from '~/pages/Poster';
 import Privacy from '~/pages/Privacy';
 import Profile from '~/pages/Profile';
+import Results from '~/pages/Results';
 import Run from '~/pages/Run';
 import Screen from '~/pages/Screen';
 import Settings from '~/pages/Settings';
@@ -92,6 +96,11 @@ export default function App() {
           <Route path="/card/:id" element={<CardPicture />} />
           <Route path="/play" element={<Life />} />
           <Route path="/play/table" element={<CollectorTable />} />
+          <Route path="/results" element={<Results />} />
+          <Route path="/league" element={<LeagueForm />} />
+          <Route path="/league/:id" element={<OwnLeague />} />
+          <Route path="/league/:id/poster" element={<Poster />} />
+          <Route path="/l/:code" element={<League />} />
           <Route path="/new" element={<New />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/run/:id" element={<Run />} />

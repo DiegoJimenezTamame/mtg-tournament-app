@@ -33,3 +33,8 @@
 ## Look
 Slanted teal header with the Ouphe standing on it, plum background, gold for the main action. Calm; no rounded box around everything, lists with thin lines, one big action at the bottom.
 - The player's name is `playerName` in the settings and `player_name` in the metadata of the login. The profile decides it; joining only fills it in the first time, and logging out clears it. The picture is `playerArt` / `player_art`: { url, card, artist }, only from cards.scryfall.io.
+- **Leagues** are kept like tournaments (`type: 'league'`, same table and functions). A tournament of a league has `league: { lid, name, code, private }`, `eid`, maybe `plan` (its date in the calendar) and `final`. Only the organizer's phone puts results into the league (`leagues.js`), from the tournaments it has.
+- **Consent**: `server/tournaments-1.3.sql` (`tour_consent`). Without it on the server nobody is asked and the statistics stay empty. No answer is a no. Decks, cards, decklists, streaks and pairings of people without a yes are never written into the league (`scrub`). Private statistics travel in `hidden`, which the server gives to organizers only. Private can't become public once somebody has agreed.
+- `players[].paid` of a league holds the answer, because the server has always kept that field from players.
+- The poster shows more than the table only for people who agreed, and never with private statistics. Photos: `localStorage`, this phone only.
+- SQL for Supabase's editor: no "select … into a variable" (see 1.2).

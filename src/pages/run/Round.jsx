@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Armchair, Pause, Play, Shuffle } from 'lucide-react';
+import { Armchair, Pause, Play, Share2, Shuffle } from 'lucide-react';
 import BottomSheet, { Heading, Plain } from '@/components/mtg/BottomSheet';
 import Stepper from '@/components/play/Stepper';
 import { useToast } from '@/components/ui/use-toast';
@@ -12,12 +12,13 @@ import Matches from '~/components/Matches';
 import { Big, Note, Second, Sure } from '~/components/Page';
 import Podium from '~/components/Podium';
 import Qr from '~/components/Qr';
+import ShareSheet from '~/components/ShareSheet';
 import Result from '~/components/Result';
 import Standings from '~/components/Standings';
 import { playerLink } from '~/lib/api';
 import { active, addMinutes, answerCall, disputed, enough, finish, isPods, nextStep, now, pauseClock, removePlayer, returnPlayer, seatDraft, seatless, seatRest, setExtra, setResult, startClock, swapSeats } from '~/lib/engine';
 import { update } from '~/lib/store';
-import { crowdText, drafts, goOn, isGiant, listless, nameIn, open as unfinished, roundName, scoreText } from '~/lib/words';
+import { crowdText, drafts, goOn, inviteOf, isGiant, listless, nameIn, open as unfinished, roundName, scoreText } from '~/lib/words';
 
 /** The one big button: whatever comes next. */
 export function NextStep({ record: { id, state } }) {
@@ -100,6 +101,7 @@ function Seating({ record: { id, state } }) {
 }
 
 function SignUp({ record }) {
+  const [sharing, setSharing] = useState(false);
   const { code, state } = record;
   const missing = listless(state).length;
   return (
@@ -111,6 +113,8 @@ function SignUp({ record }) {
           <p className="title mt-4 tracking-[0.14em]" data-code>{code}</p>
           {state.needList && <p className="mt-2 mb-2"><ListNotice /></p>}
           <Note className="mt-1">{t('Players scan this with their camera. They don\'t need the app.')}</Note>
+          <Plain className="!h-12 mt-3 px-5 inline-flex items-center justify-center gap-2" onClick={() => setSharing(true)}><Share2 size={17} /> {t('Share the tournament')}</Plain>
+          {sharing && <ShareSheet {...inviteOf(state)} code={code} link={playerLink(code)} onClose={() => setSharing(false)} />}
         </>
       ) : <Note className="pt-6">{t('The code appears as soon as there is a connection. You can already add players by hand.')}</Note>}
       <p className="group-name mt-6">{crowdText(state)}</p>

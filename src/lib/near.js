@@ -90,6 +90,16 @@ function readEvent(e) {
   return { id, at, name: text(e.name) || text(e.title) || nice(e.format), store: String(e.organizationId ?? ''), format: nice(e.format).replace(/(\D)\d$/, '$1').trim(),   // Wizards calls one of them Commander2
     zone: text(e.timeZone), address: text(e.streetAddress) || text(e.address), cost: cost > 0 ? cost : 0, currency: text(e.currency || e.costCurrency || e.cost?.currency), about: text(e.description).slice(0, 1200), tags: (Array.isArray(e.tags) ? e.tags : []).map(String), status: text(e.status) };
 }
+// Wizards has no field for the type of an event: its name and its tags say it.
+const TYPES = [
+  ['prerelease', /pre-?release|presentaci[oó]n|avant-premi[eè]re|プレリリース/i], ['launch', /release (event|party|weekend)|launch (party|event)|lanzamiento/i], ['store', /store champion|campeonato de tienda/i],
+  ['qualifier', /\brcq\b|qualifier|regional champ|clasificatori|qualif/i], ['fnm', /friday night|\bfnm\b/i], ['showdown', /showdown/i], ['learn', /learn to play|\blearn\b|academy|beginner|aprende/i],
+  ['commander', /commander (party|night)|command(er)?fest/i], ['league', /league|\bliga\b/i], ['open', /open play|casual|juego libre/i],
+];
+export const typeOf = (e) => TYPES.find(([, is]) => is.test(`${e.name} ${e.tags.join(' ')}`))?.[0] || 'other';
+const NAMED = ['Standard', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper', 'Premodern', 'Commander', 'Draft', 'Sealed', 'Cube'];
+/** The format, or what the name says when Wizards only has a general one. */
+export const formatOf = (e) => (e.format && !/^(constructed|limited|casual|other|booster|magic)/i.test(e.format) ? e.format : NAMED.find((f) => new RegExp(`\\b${f}\\b`, 'i').test(e.name)) || e.format);
 const isMagic = (e) => !/dungeons|d&d|\bdnd\b|adventurers league/i.test(`${e.format} ${e.name} ${e.tags.join(' ')}`);
 
 async function getStores(place, metres) {

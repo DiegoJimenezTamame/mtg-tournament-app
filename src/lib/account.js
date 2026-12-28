@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { getSettings, saveSettings } from '@/lib/settings';
 import { call, newKey } from '~/lib/api';
 import { historyId, summary } from '~/lib/history';
+import { isLeague, unpack } from '~/lib/league';
 import { addOpened, allMine, allPlays, dropLocal, dropPlay, mark, markPlay, onStore, settle } from '~/lib/store';
 
 const KNOWN = 'ouphe_account';
@@ -131,7 +132,8 @@ export async function openFromAccount({ code, player, title, name }) {
   if (player) { markPlay(code, { token: secret, player, name, title, user: now.user.id, via: true }, true); return `/p/${code}`; }
   const news = await call('tour_get', { p_code: code, p_key: secret });
   if (news.gone) return null;
-  return `/run/${addOpened(code, secret, news, { user: now.user.id, via: true })}`;
+  news.state = unpack(news.state);
+  return `${isLeague(news.state) ? '/league' : '/run'}/${addOpened(code, secret, news, { user: now.user.id, via: true })}`;
 }
 const called = (changes) => { saveSettings(changes); put({}); };
 const goodArt = (art) => typeof art?.url === 'string' && art.url.startsWith('https://cards.scryfall.io/');
@@ -155,6 +157,13 @@ export async function saveArt(art) {
 /** Tournaments of the account that aren't on this phone yet. */
 export function elsewhere({ there }, mine, plays) {
   return there.filter((x) => (x.player ? !plays.some((p) => p.code === x.code && p.player === x.player) : !mine.some((r) => r.code === x.code)));
+}
+/** A result that was played without this app. */
+export async function addResult(data) {
+  const { supabase, check } = await cloud();
+  const row = { id: `own-${newKey().slice(0, 16)}`, played_at: new Date(data.at).toISOString(), data };
+  check(await supabase.from('tournament_history').upsert(row, { onConflict: 'user_id,id' }));
+  put({ history: [row, ...now.history].sort((a, b) => Date.parse(b.played_at) - Date.parse(a.played_at)) });
 }
 export async function forgetHistory(id) {
   const { supabase, check } = await cloud();

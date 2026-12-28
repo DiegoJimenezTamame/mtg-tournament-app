@@ -17,6 +17,7 @@ public class OupheActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(DevicePlugin.class);
         registerPlugin(NewsPlugin.class);
+        registerPlugin(PrintPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

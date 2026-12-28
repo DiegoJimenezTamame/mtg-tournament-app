@@ -47,11 +47,12 @@ else {
 }
 export const playerLink = (code) => `${site}#/${code}`;
 export const ownerLink = (code, key) => `${site}#/own/${code}/${key}`;
+export const leagueLink = (code) => `${site}#/l/${code}`;
 export const screenLink = (code) => `${site}#/screen/${code}`;
 /** What a QR code or a typed text means: { code } or { code, key }. */
 export function readLink(text) {
   const own = /#\/own\/([A-Za-z2-9]{6})\/([a-z0-9]{32,100})/.exec(text);
   if (own) return { code: own[1].toUpperCase(), key: own[2] };
-  const code = /(?:#\/|^)(?:screen\/)?([A-Za-z2-9]{6})$/.exec(text.trim());
+  const code = /(?:#\/|^)(?:(?:screen|l)\/)?([A-Za-z2-9]{6})$/.exec(text.trim());
   return code ? { code: code[1].toUpperCase() } : null;
 }

@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyRound, LogOut, Camera, Medal, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { KeyRound, LogOut, Camera, ChartNoAxesCombined, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
@@ -20,7 +20,7 @@ export default function Profile() {
   const account = useAccount();
   const { user, history } = account;
   const mine = useMine();
-  const made = mine.length + elsewhere(account, mine, usePlays()).filter((x) => !x.player).length;
+  const made = mine.length + elsewhere(account, mine, usePlays()).filter((x) => !x.player && !/^league/.test(x.status || '')).length;
   const name = useName();
   const art = useArt();
   const [draft, setDraft] = useState(name);
@@ -58,8 +58,8 @@ export default function Profile() {
       <div className="mt-5 grid grid-cols-3 gap-2 text-center">
         {[[t('Organized'), made], [t('Played'), sum.tournaments], [t('Matches won'), sum.share == null ? '–' : `${Math.round(sum.share * 100)} %`]].map(([k, v]) => <div key={k} className="py-3 px-1 rounded-xl bg-secondary"><b className="title block">{v}</b><span className="text-xs text-muted-foreground">{k}</span></div>)}
       </div>
+      <div className="flex mt-3"><Big data-tracker onClick={() => navigate('/results')}><ChartNoAxesCombined size={20} /> {t('My results')}</Big></div>
       <div className="mt-4">
-        <Row Icon={Medal} title={t('History')} detail={user ? t('Your places, results and decklists') : t('Needs an account')} onClick={() => navigate('/played')} />
         <Row Icon={ShieldCheck} title={t('Privacy')} onClick={() => navigate('/privacy')} />
       </div>
       {user && (

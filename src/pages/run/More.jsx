@@ -1,31 +1,30 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Armchair, ArrowLeftRight, HeartPulse, Scale, DoorClosed, DoorOpen, Flag, FlagOff, KeyRound, MonitorPlay, RotateCcw, Share2, Shuffle, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Armchair, ArrowLeftRight, HeartPulse, Scale, DoorClosed, DoorOpen, Flag, FlagOff, KeyRound, MonitorPlay, RotateCcw, Share2, Shuffle, SlidersHorizontal, Trash2, Trophy } from 'lucide-react';
 import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
 import { Field, field, Note, Row, Sure, Toggle } from '~/components/Page';
 import Kind from '~/components/Kind';
-import { ListNotice } from '~/components/ListNotice';
 import Qr from '~/components/Qr';
+import ShareSheet from '~/components/ShareSheet';
 import { ownerLink, playerLink, screenLink } from '~/lib/api';
 import { dropRound, finish, isBye, now, reopen, setUp, swapPlayers } from '~/lib/engine';
 import { useSend } from '~/lib/send';
-import { forget, update } from '~/lib/store';
-import { drafts, goOn, kindOf, nameIn, pairingsText, roundName, takeBack } from '~/lib/words';
+import { forget, update, useLeagues } from '~/lib/store';
+import { drafts, goOn, inviteOf, kindOf, nameIn, pairingsText, roundName, takeBack, toField } from '~/lib/words';
 import { Rules } from '~/pages/New';
 
-function LinkSheet({ title, text, link, onClose, open, notice }) {
+export function LinkSheet({ title, text, link, onClose, open }) {
   const send = useSend();
   return (
     <BottomSheet title={title} onClose={onClose}>
       <Note>{text}</Note>
       <Qr text={link} className="w-[min(60vw,14rem)] mx-auto my-4" />
-      {notice && <p className="text-center mb-3"><ListNotice /></p>}
       <p className="text-xs text-muted-foreground text-center break-all select-text mb-4">{link}</p>
       <div className="flex gap-2">
         {open && <Plain className="flex-1 !h-12" onClick={open}>{t('Open here')}</Plain>}
-        <Primary className="flex-1 !h-12" onClick={() => send(title, notice ? `${link}\n${t('Decklist required')}` : link)}>{t('Share')}</Primary>
+        <Primary className="flex-1 !h-12" onClick={() => send(title, link)}>{t('Share')}</Primary>
       </div>
     </BottomSheet>
   );
@@ -56,13 +55,14 @@ function EditSheet({ id, state, onClose }) {
   const set = (changes) => setValue((old) => ({ ...old, ...changes }));
   const started = state.played.length > 0;
   const save = () => {
-    const { name, kind, format, structure, cut, rounds, bestOf, minutes, points, fee, alone, needList } = value;
-    update(id, (s) => setUp(s, { name: name.trim() || s.name, kind: kind || kindOf(value), format, structure, needList: Boolean(needList && !alone), draft: drafts(value) ? s.draft : null, cut, rounds, bestOf, minutes, points, fee: fee.trim(), alone, ...(rounds !== s.rounds && { auto: false }) }));
+    const { name, when, kind, format, structure, cut, rounds, bestOf, minutes, points, fee, alone, needList } = value;
+    update(id, (s) => setUp(s, { name: name.trim() || s.name, when: when || null, kind: kind || kindOf(value), format, structure, needList: Boolean(needList && !alone), draft: drafts(value) ? s.draft : null, cut, rounds, bestOf, minutes, points, fee: fee.trim(), alone, ...(rounds !== s.rounds && { auto: false }) }));
     onClose();
   };
   return (
     <BottomSheet title={t('Change the tournament')} tall onClose={onClose} footer={<Primary className="w-full !h-12" onClick={save}>{t('Save')}</Primary>}>
       <Field label={t('Name')} value={value.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} />
+      <div className="mt-4"><Field label={t('Date and time')} type="datetime-local" value={value.when ? toField(value.when) : ''} onChange={(e) => set({ when: Date.parse(e.target.value) || null })} /></div>
       <Kind value={value} set={set} started={started} />
       <Rules value={value} set={set} started={started} />
       {started && <Note className="mt-3">{t('New minutes count from the next round.')}</Note>}
@@ -80,6 +80,7 @@ export default function More({ record }) {
   const send = useSend();
   const [sheet, setSheet] = useState('');
   const close = () => setSheet('');
+  const league = useLeagues().find((r) => state.league && r.state.lid === state.league.lid);
   const round = now(state);
   const signup = state.status === 'signup';
   const playing = state.status === 'playing';
@@ -92,11 +93,12 @@ export default function More({ record }) {
       {code && !state.alone && (
         <>
           <Heading>{t('Share')}</Heading>
-          {link(Share2, t('Invite players'), t('Code {0}: they see tables, clock and standings', code), 'invite')}
+          {link(Share2, t('Share the tournament'), t('A picture with the QR code and the link, for WhatsApp and others'), 'invite')}
           {link(MonitorPlay, t('Show it on a TV'), t('Clock, pairings and standings, big'), 'tv')}
           {link(KeyRound, t('Second organizer'), t('Another phone that can do everything'), 'owner')}
         </>
       )}
+      {league && <><Heading>{t('League')}</Heading><Row Icon={Trophy} title={league.state.name} detail={t('Table, events and statistics')} onClick={() => navigate(`/league/${league.id}`)} /></>}
       <Heading>{t('At hand')}</Heading>
       <Row Icon={Scale} title={t('Rules')} detail={t('What a card does, and its rulings')} onClick={() => navigate('/rules', { state: { back: true } })} />
       <Row Icon={HeartPulse} title={t('Life counter')} onClick={() => navigate('/play', { state: { back: true } })} />
@@ -112,7 +114,7 @@ export default function More({ record }) {
       {state.status === 'done' && state.played.length > 0 && <Row Icon={FlagOff} title={t('Open it again')} right={<span />} onClick={() => update(id, reopen)} />}
       <Row Icon={Trash2} bad title={t('Delete')} onClick={() => setSheet('delete')} />
 
-      {sheet === 'invite' && <LinkSheet title={t('Invite players')} text={t('It opens in any browser. Nobody has to install anything.')} link={playerLink(code)} notice={state.needList} onClose={close} />}
+      {sheet === 'invite' && <ShareSheet {...inviteOf(state)} code={code} link={playerLink(code)} onClose={close} />}
       {sheet === 'tv' && <LinkSheet title={t('Show it on a TV')} text={t('Open this link on the computer or TV of the shop.')} link={screenLink(code)} onClose={close} open={() => navigate(`/screen/${code}`)} />}
       {sheet === 'owner' && <LinkSheet title={t('Second organizer')} text={t('Whoever opens this link can change everything, even delete it. Only show it to someone you trust.')} link={ownerLink(code, key)} onClose={close} />}
       {sheet === 'edit' && <EditSheet id={id} state={state} onClose={close} />}

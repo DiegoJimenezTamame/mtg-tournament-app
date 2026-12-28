@@ -91,6 +91,71 @@ Without it, everything else works the same.
 </tr>
 </table>
 
+### 🥇 Leagues
+
+<table>
+<tr>
+<td width="34%"><img src="docs/league-table.webp" alt="The table of a league" /></td>
+<td valign="top">
+
+Several events, one table. Players, results and decklists stay from one event to the next.
+
+- A season of a month, three months, half a year, a year, your own dates, or no end. At the end, start the next one with the same people.
+- **Calendar**: plan every week, every two weeks or every month in one go. Move a date, move the later ones with it, or call it off.
+- **Points** for taking part, wins, draws and the first places, as you like. Count every event, or only the best few of each player.
+- A **final** with the best of the table, seeded.
+- Everybody sees the table and the results of each event with a link or a code.
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td valign="top">
+
+- **Statistics**: best players, decks, decklists and cards, and the records of the league. The organizer can keep them private.
+- Players are **asked** when they join. Whoever says no plays like everybody else and only stands in the table. Everybody can change their mind later.
+- **Poster** of the best eight on an A4 page, with their stats, and photos from the camera or the phone. Print it or send it.
+
+</td>
+<td width="34%"><img src="docs/league-cards.webp" alt="The best cards of a league" /></td>
+<td width="34%"><img src="docs/poster.webp" alt="The poster of the best" /></td>
+</tr>
+</table>
+
+### 📈 My results
+
+<table>
+<tr>
+<td width="34%"><img src="docs/results.webp" alt="The results of a player" /></td>
+<td valign="top">
+
+With an account, your profile opens everything you have played:
+
+- By year and by format: record, matches won, top 8 finishes, and how each of your decks does.
+- Every event with your place, your rounds and your decklist.
+- Add tournaments you played somewhere else.
+- The leagues you play in.
+
+</td>
+</tr>
+</table>
+
+### 💌 Invitations
+
+<table>
+<tr>
+<td valign="top">
+
+- Send a tournament by WhatsApp or any other app: a **picture** with the name, the date, the QR code and the letters, and the link beside it.
+- The link opens the tournament and asks right away: **Join tournament**.
+
+</td>
+<td width="34%"><img src="docs/invitation.webp" alt="An invitation" /></td>
+</tr>
+</table>
+
 ### 🔔 Notifications
 
 Everybody hears only what concerns them, and can switch off each kind in the settings.
@@ -102,8 +167,9 @@ Everybody hears only what concerns them, and can switch off each kind in the set
 | The clock starts, stops, five minutes left, time out and extra turns, extra time for their table | Five minutes left, time out, and how many still play |
 | A result to confirm, a disagreement, what the organizer decided, the organizer saw the call | Decklists handed in, and when all are in |
 | Final standings | All results are in: pair the next round |
+| A date of the league moved or called off | |
 
-In the Android app they also arrive with the screen off, while a tournament is going on. In a browser they arrive while the page is open.
+In the Android app they also arrive with the screen off, while a tournament is going on. In a browser they arrive while the page is open. News about the dates of a league also reaches the Android app while it is closed, within a few hours.
 
 ### 🪑 Draft seats
 
@@ -143,7 +209,7 @@ In the Android app they also arrive with the screen off, while a tournament is g
 <tr>
 <td valign="top">
 
-- Home shows the Magic events around you, by day and by format. Another tab shows the shops, nearest first.
+- Home shows the Magic events around you, by day, with filters for the type of event and the format. Another tab shows the shops, nearest first.
 - In Europe there is also a link to the event calendar of [Unity League](https://unityleague.gg/events/).
 - Allow the location or write your ZIP or postcode, and choose how far: 5 to 160 km.
 
@@ -242,6 +308,7 @@ Four looks and three fonts in any combination. English by default, and also Span
 ### 🔒 Privacy
 
 - The server holds only the name, deck, decklist and results that people write for a tournament.
+- The statistics of a league only use the decks, cards and records of players who agreed. The organizer's phone gets the answers, nobody else. Photos for the poster never leave the organizer's phone.
 - An account keeps your name, the artwork you chose as your picture, your email address, a scrambled password, which tournaments are yours and what you played, without the names of the others. Deleting it, here or in Ouphe Collector, removes everything in both apps.
 - Your location never reaches that server. Only OpenStreetMap (for the postcode) and Wizards' locator are asked about the area, and the place you choose stays on your phone.
 - Players never see who has paid, and see the names of the others' decks only at the end, and never their decklists.
@@ -309,7 +376,7 @@ cd android && ./gradlew assembleRelease
 
 ### Your own server
 
-Run `server/tournaments.sql`, `server/tournaments-1.1.sql` and `server/tournaments-1.2.sql`, in this order, in a Supabase project, and put its address and publishable key in `shared/lib/cloudConfig.js`.
+Run `server/tournaments.sql` and then `-1.1.sql`, `-1.2.sql` and `-1.3.sql`, in this order, in a Supabase project, and put its address and publishable key in `shared/lib/cloudConfig.js`.
 
 ### Tests
 
@@ -348,6 +415,10 @@ test/             Tests
 | `decks.js` | Decklists: Scryfall, pasted lists, checks for the format |
 | `account.js` | The Ouphe account: linking tournaments, opening them on other phones, leaving |
 | `history.js` | What a player keeps of a tournament |
+| `league.js` | Leagues: points, table, statistics, consent, seasons and the calendar |
+| `leagues.js` | Puts the events of this phone into their league, and keeps a player's answer |
+| `leagueNews.js` | Tells players about changed dates; with the app closed `LeagueJob.java` does |
+| `invite.js`, `poster.js` | Draw the invitation and the poster |
 | `cloudDecks.js` | Reads the decks of Ouphe Collector |
 | `side.js` | Play or organize |
 | `news.js` | Who has to hear what: the difference between a tournament before and now |

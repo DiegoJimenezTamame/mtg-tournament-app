@@ -17,7 +17,7 @@ import { day, percent, whatName } from '~/lib/words';
 const RESULT = { w: t('Victory'), l: t('Defeat'), d: t('Draw'), b: t('Bye'), '-': '–' };
 const recordOf = ([w, l, d]) => `${w}–${l}${d ? `–${d}` : ''}`;
 
-function Detail({ row: { id, data }, onClose }) {
+export function Detail({ row: { id, data }, onClose }) {
   const send = useSend();
   const { toast } = useToast();
   const [sure, setSure] = useState(false);
@@ -27,9 +27,9 @@ function Detail({ row: { id, data }, onClose }) {
       <p className="text-sm text-muted-foreground">{day(data.at)} · {whatName(data)}</p>
       <p className="title mt-3">{t('Place {0} of {1}', data.place, data.n)}</p>
       <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
-        {[[t('Record'), recordOf(data.record)], ['OMW', percent(data.omw)], ['GW', percent(data.gw)], ['OGW', percent(data.ogw)]].map(([k, v]) => <div key={k} className="py-2 rounded-xl bg-secondary"><dt className="text-[11px] text-muted-foreground">{k}</dt><dd className="font-bold tabular-nums">{v}</dd></div>)}
+        {[[t('Record'), recordOf(data.record)], ...(data.own ? [] : [['OMW', percent(data.omw)], ['GW', percent(data.gw)], ['OGW', percent(data.ogw)]])].map(([k, v]) => <div key={k} className="py-2 rounded-xl bg-secondary"><dt className="text-[11px] text-muted-foreground">{k}</dt><dd className="font-bold tabular-nums">{v}</dd></div>)}
       </dl>
-      <Heading>{t('Rounds')}</Heading>
+      {data.rounds.length > 0 && <Heading>{t('Rounds')}</Heading>}
       {data.rounds.map(([o, score, kind], i) => (
         <div key={i} className="min-h-[42px] flex items-center gap-3 border-b border-border/60 last:border-b-0 text-[15px]">
           <span className="w-7 text-center text-muted-foreground tabular-nums">{i + 1}</span>

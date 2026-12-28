@@ -71,4 +71,19 @@ await rpc('tour_delete', { p_code: big, p_key: K }); assert.ok(!(await rpc('tour
   assert.ok((await rpc('tour_act', { p_code: n, p_token: N2, p_do: 'drop' })).ok); assert.equal((await rpc('tour_mine', {}, ana)).length, 1); assert.equal((await rpc('tour_act', { p_code: n, p_token: N2, p_do: 'drop' })).problem, 'unknown');
   await rpc('tour_open', { p_code: n, p_secret: N1 }, ana); await admin('delete from auth.users where id = $1', [ana]); await fails(rpc('tour_save', { p_code: n, p_key: N1, p_version: 1, p_state: st }), /not_yours/); assert.ok(!(await rpc('tour_get', { p_code: n, p_key: K3 })).gone); assert.equal((await admin('select count(*)::int as c from public.tournament_history where user_id = $1', [ana])).rows[0].c, 0);
   await rpc('tour_delete', { p_code: n, p_key: K3 }); assert.ok((await rpc('tour_get', { p_code: n })).gone); console.log('accounts good'); }
+{
+  // Leagues and who agrees to their statistics
+  const L = 'l'.repeat(40) + Math.random(); const E = 'e'.repeat(40) + Math.random(); const P = 'p'.repeat(40) + Math.random();
+  const league = { type: 'league', status: 'league', name: 'Winter', players: [{ id: 'a1', name: 'Ana', stats: true, paid: { yes: true, by: 'player', at: 5 }, lists: {} }], played: [], events: [], hidden: { players: [{ secret: 1 }] } };
+  const lg = (await rpc('tour_create', { p_key: L, p_state: league })).code; const out = await rpc('tour_get', { p_code: lg }); assert.equal(out.state.hidden, undefined); assert.equal(out.state.players[0].paid, undefined); assert.equal(out.state.type, 'league');
+  assert.equal((await rpc('tour_get', { p_code: lg, p_key: L })).state.hidden.players[0].secret, 1);
+  const big = { ...league, x: 'y'.repeat(900000) }; const v = (await rpc('tour_get', { p_code: lg, p_key: L })).version; assert.ok((await rpc('tour_save', { p_code: lg, p_key: L, p_version: v, p_state: big })).version); await fails(rpc('tour_create', { p_key: 'q'.repeat(40) + Math.random(), p_state: { ...big, type: undefined } }), /bad_state/);
+  const ev = (await rpc('tour_create', { p_key: E, p_state: { ...s, status: 'signup', players: [{ id: 'org1', name: 'Paper', in: 0, out: null }], played: [], agreed: { org1: { yes: true } } } })).code;
+  const me = (await rpc('tour_join', { p_code: ev, p_token: P, p_name: 'Ana' })).player; const say = (secret, player, yes) => rpc('tour_consent', { p_code: ev, p_secret: secret, p_player: player, p_agreed: yes });
+  assert.equal((await say(P, me, null)).agreed, null); assert.equal((await say(P, me, true)).agreed, true); assert.equal((await say(P, 'org1', true)).problem, 'unknown'); assert.equal((await say('z'.repeat(40), me, true)).problem, 'unknown');
+  assert.equal((await say(E, me, false)).problem, 'theirs'); assert.equal((await say(E, 'org1', true)).agreed, true); assert.equal((await say(E, 'org1', false)).agreed, false);
+  let own = (await rpc('tour_get', { p_code: ev, p_key: E })).state; assert.deepEqual([own.agreed[me].yes, own.agreed[me].by, own.agreed.org1.yes], [true, 'player', false]); assert.equal((await rpc('tour_get', { p_code: ev })).state.agreed, undefined, 'the answers are nobody else\'s business');
+  await say(P, me, false); own = (await rpc('tour_get', { p_code: ev, p_key: E })).state; assert.equal(own.agreed[me].yes, false); await rpc('tour_release', { p_code: ev, p_key: E, p_player: me }); assert.equal((await rpc('tour_get', { p_code: ev, p_key: E })).state.agreed[me], undefined);
+  await fails(raw('select * from public.tournament_consents'), /permission denied/); for (const [c, k] of [[lg, L], [ev, E]]) await rpc('tour_delete', { p_code: c, p_key: k }); console.log('consent good');
+}
 console.log('database good'); await end();

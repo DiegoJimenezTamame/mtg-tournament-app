@@ -60,6 +60,16 @@ export const recordText = (r) => `${r.wins}–${r.losses}${r.draws ? `–${r.dra
 export const percent = (x) => (x * 100).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const day = (at) => new Date(at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
+/** When it begins: "Fri, 8 Jan 2027, 18:30". Tournaments from before 1.6 only have a day. */
+export const whenText = (s) => (s.when ? new Date(s.when).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : s.made ? day(s.made) : '');
+export const atText = (at) => new Date(at).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...(new Date(at).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+export const rhythmName = (r) => ({ '': t('Later'), week: t('Every week'), two: t('Every two weeks'), month: t('Every month') }[r]);
+/** For the field of a form, in the time of this phone. */
+export const toField = (at) => { const d = new Date(at); return new Date(at - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+export const nextHalf = (at = Date.now()) => Math.ceil(at / 18e5) * 18e5;
+/** What an invitation says about a tournament. */
+export const inviteOf = (s) => ({ title: s.name, when: whenText(s), what: [whatName(s), structureName(s.structure), s.fee].filter(Boolean).join(' · '), notice: s.needList ? t('Decklist required') : '' });
+
 export function clockText(seconds) {
   const s = Math.abs(seconds < 0 ? Math.ceil(seconds) : Math.floor(seconds));
   const h = Math.floor(s / 3600);
@@ -90,3 +100,18 @@ export function takeBack(state) {
 /** Players without a decklist, where one is required. */
 export const listless = (s) => (s.needList ? active(s).filter((p) => !(s.lists || []).includes(p.id)) : []);
 export const stillIn = (state) => active(state).length;
+
+// ---------------------------------------------------------------- leagues
+export const periodName = (p) => ({ month: t('Month'), quarter: t('Three months'), half: t('Half a year'), year: t('Year'), custom: t('Own dates'), none: t('No end') }[p]);
+/** "1 Jan – 31 Mar 2027", or short: "Jan – Mar 2027". */
+export function spanText({ from, to, period }, short = false) {
+  if (!from || !to) return '';
+  const whole = short && period !== 'custom';
+  const options = whole ? { month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' };
+  const format = new Intl.DateTimeFormat(locale, options);
+  try { return format.formatRange(from, to); } catch { return `${format.format(from)} – ${format.format(to)}`; }
+}
+export const share = (x) => (x == null ? '–' : `${Math.round(x * 100)} %`);
+/** "5–2–1": won, lost, drawn. */
+export const wld = ({ w, l, d }) => `${w}–${l}${d ? `–${d}` : ''}`;
+export const eventsText = (n) => (n === 1 ? t('1 event') : t('{0} events', n));

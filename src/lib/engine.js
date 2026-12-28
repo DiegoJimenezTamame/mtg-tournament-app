@@ -266,7 +266,7 @@ export function addRound(t, kind = nextStep(t)) {
   if (kind === 'swiss') matches = isPods(t) ? pairPods(t) : pairSwiss(t);
   else if (now(t)?.kind === 'cut') matches = nextCut(t);
   else {
-    const seeds = t.structure === 'knockout' ? shuffle(active(t)).map((p) => p.id) : standings(t).filter((r) => r.player.out == null).slice(0, t.cut).map((r) => r.id);
+    const seeds = t.structure === 'knockout' ? (t.seeded ? active(t) : shuffle(active(t))).map((p) => p.id) : standings(t).filter((r) => r.player.out == null).slice(0, t.cut).map((r) => r.id);
     matches = isPods(t) ? podCut(t, seeds) : firstCut(t, seeds);
   }
   return big({ ...t, status: 'playing', played: [...t.played, { kind, start: null, left: null, minutes: t.minutes, matches }] });

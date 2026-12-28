@@ -1,25 +1,42 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CircleDollarSign, Plus, ScrollText, Smartphone } from 'lucide-react';
+import { Check, CircleDollarSign, Plus, ScrollText, Smartphone, Users } from 'lucide-react';
 import BottomSheet, { Plain, Primary } from '@/components/mtg/BottomSheet';
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
 import { ouphe } from '@/lib/mascot';
+import { useCanAnswer } from '~/components/Consent';
 import { Field, field, Note, Toggle } from '~/components/Page';
 import { call } from '~/lib/api';
 import { addPlayer, newId, now, records, removePlayer, returnPlayer, setPlayer } from '~/lib/engine';
-import { knownNames, rememberName, sync, update } from '~/lib/store';
+import { real } from '~/lib/league';
+import { knownNames, rememberName, sync, update, useLeagues } from '~/lib/store';
 import { crowdText, isGiant, recordText } from '~/lib/words';
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** Who usually plays in the league: tick who is here. */
+function Regulars({ id, names, onClose }) {
+  const [here, setHere] = useState([]);
+  const save = () => { update(id, (s) => here.filter((n) => !s.players.some((p) => same(p.name, n))).reduce((x, n) => addPlayer(x, { id: newId(), name: n }), s)); onClose(); };
+  return (
+    <BottomSheet title={t('Players of the league')} tall onClose={onClose} footer={<Primary className="w-full !h-12" disabled={!here.length} onClick={save}>{here.length ? t('Add {0}', here.length) : t('Add')}</Primary>}>
+      <Note className="mb-2">{t('Tick who is here tonight.')}</Note>
+      {names.map((n) => { const on = here.includes(n); return <button key={n} role="checkbox" aria-checked={on} onClick={() => setHere(on ? here.filter((x) => x !== n) : [...here, n])} className="w-full min-h-[52px] flex items-center gap-3 text-left text-[15px] font-medium border-b border-border/60 last:border-b-0"><span className={`w-6 h-6 rounded-md grid place-items-center flex-shrink-0 ${on ? 'bg-action text-action-on' : 'bg-secondary'}`}>{on && <Check size={16} strokeWidth={3} />}</span>{n}</button>; })}
+    </BottomSheet>
+  );
+}
+
 function Add({ id, state }) {
   const { toast } = useToast();
+  const [asking, setAsking] = useState(false);
+  const league = useLeagues().find((r) => state.league && r.state.lid === state.league.lid)?.state;
   const [name, setName] = useState('');
   const team = isGiant(state);
   const taken = (n) => state.players.some((p) => same(p.name, n));
   const typed = name.trim().toLowerCase();
   const ideas = typed ? knownNames().filter((n) => n.toLowerCase().includes(typed) && !same(n, name) && !taken(n)).slice(0, 5) : [];
+  const regulars = !league || isGiant(state) ? [] : [...new Set([...league.players.filter((p) => real(league, p.id) === p.id).map((p) => p.name), ...(league.known || [])])].filter((n, i, all) => !taken(n) && all.findIndex((x) => same(x, n)) === i).sort((a, b) => a.localeCompare(b));
   const add = (given) => {
     const clean = given.replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!clean) return;
@@ -37,6 +54,8 @@ function Add({ id, state }) {
         <Primary type="submit" aria-label={t('Add')} disabled={!typed} className="!h-12 !px-0 w-12 flex-shrink-0 grid place-items-center"><Plus size={21} /></Primary>
       </div>
       {ideas.length > 0 && <div className="flex flex-wrap gap-2 mt-2">{ideas.map((n) => <Plain key={n} type="button" onClick={() => add(n)}>{n}</Plain>)}</div>}
+      {regulars.length > 0 && <Plain type="button" className="w-full !h-12 mt-2 inline-flex items-center justify-center gap-2" onClick={() => setAsking(true)}><Users size={17} /> {t('Players of the league')} ({regulars.length})</Plain>}
+      {asking && <Regulars id={id} names={regulars} onClose={() => setAsking(false)} />}
       {state.status !== 'signup' && <Note className="mt-2">{t('Whoever comes now plays from the next round. Missed rounds count as lost.')}</Note>}
     </form>
   );
@@ -56,6 +75,9 @@ function PlayerSheet({ record: { id, code, key, state }, player, onClose }) {
   const free = async () => {
     try { await call('tour_release', { p_code: code, p_key: key, p_player: player.id }); sync(id); toast({ title: t('{0} can now pick this name on another phone', player.name) }); onClose(); } catch { toast({ title: t('No connection. Try again.') }); }
   };
+  const said = state.agreed?.[player.id];
+  const can = useCanAnswer(code, Boolean(state.league));
+  const consent = async (yes) => { try { await call('tour_consent', { p_code: code, p_secret: key, p_player: player.id, p_agreed: yes }); sync(id); } catch { toast({ title: t('No connection. Try again.') }); } };
   const leave = () => { update(id, (s) => (player.out == null ? removePlayer(s, player.id) : returnPlayer(s, player.id))); onClose(); };
   const signup = state.status === 'signup';
   return (
@@ -64,6 +86,9 @@ function PlayerSheet({ record: { id, code, key, state }, player, onClose }) {
         <Toggle label={t('Has paid')} hint={state.fee} checked={Boolean(player.paid)} onChange={(paid) => update(id, (s) => setPlayer(s, player.id, { paid }))} />
         <Field label={t('Name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
         <Field label={t('Deck')} value={deck} onChange={(e) => setDeck(e.target.value)} maxLength={60} hint={t('The others only see it at the end.')} />
+        {state.league && code && !state.alone && can && (
+          <Toggle label={t('Agrees to the statistics of the league')} hint={said?.by === 'player' ? t('Answered on their own phone. Only they can change it.') : t('Ask first. Only switch it on if they say yes.')} checked={Boolean(said?.yes)} onChange={(yes) => said?.by !== 'player' && consent(yes)} />
+        )}
         {code && !state.alone && (state.needList || (state.lists || []).includes(player.id)) && <Plain className="!h-12 inline-flex items-center justify-center gap-2" onClick={() => navigate(`/run/${id}/deck/${player.id}`)}><ScrollText size={17} /> {(state.lists || []).includes(player.id) ? t('Read the decklist') : t('Write the decklist for them')}</Plain>}
         {(state.phones || []).includes(player.id) && code && <Plain className="!h-12" onClick={free}>{t('New phone: free this name')}</Plain>}
         {state.status !== 'done' && <Plain className="!h-12 !text-bad" onClick={leave}>{signup ? t('Remove from the list') : player.out == null ? t('Drops out') : t('Comes back')}</Plain>}

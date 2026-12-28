@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Heading } from '@/components/mtg/BottomSheet';
 import Stepper, { Choices } from '@/components/play/Stepper';
 import { t } from '@/lib/i18n';
 import { getSettings, saveSettings } from '@/lib/settings';
 import Page, { Big, Field, Toggle } from '~/components/Page';
 import Kind from '~/components/Kind';
-import { STRUCTURES } from '~/lib/engine';
-import { createTournament } from '~/lib/store';
-import { day, kindName, kindOf, structureName, whatName } from '~/lib/words';
+import { newId, STRUCTURES } from '~/lib/engine';
+import { isLeague, nextDate, table, upcoming } from '~/lib/league';
+import { newEid, tagOf } from '~/lib/leagues';
+import { createTournament, getRecord } from '~/lib/store';
+import { day, FORMATS, nextHalf, toField, KINDS, kindName, kindOf, structureName, whatName } from '~/lib/words';
 
 const HINTS = { swiss: t('Everyone plays every round'), cut: t('Swiss rounds, then the best play for the title'), knockout: t('Lose once and you are out') };
 const DEFAULTS = { kind: 'constructed', format: 'Standard', structure: 'swiss', cut: 0, rounds: 0, bestOf: 3, minutes: 50, points: { win: 5, draw: 1 }, alone: false, fee: '', needList: false };
@@ -34,20 +36,44 @@ export function Rules({ value, set, started = false }) {
   );
 }
 
+/** What an event of a league starts with: like the last one, or the final with the best of the table. */
+function fromLeague(league, final) {
+  const last = [...league.events].reverse().find((e) => !e.final);
+  const format = league.format || last?.format;
+  const kind = (last?.format === format && last?.kind) || KINDS.find((k) => FORMATS[k].includes(format));
+  const pods = kind === 'commander';
+  const base = { ...(format && { format, kind }), structure: pods ? 'pods' : last?.structure && last.structure !== 'pods' ? last.structure : 'swiss', ...(pods && { bestOf: 1, minutes: 80 }) };
+  if (!final) return base;
+  const best = table(league).slice(0, league.finalists || 8);
+  return { ...base, structure: pods ? 'pods' : 'knockout', cut: 0, rounds: pods ? 1 : 0, players: best.map((r) => ({ id: newId(), name: r.name, deck: '', paid: false, out: null, in: 0, at: Date.now() })), final: true, seeded: true };
+}
+
 export default function New() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const record = getRecord(params.get('league') || '-');
+  const league = isLeague(record?.state) ? record : null;
+  const final = Boolean(league && params.get('final'));
   const [name, setName] = useState('');
-  const [value, setValue] = useState(() => { const last = getSettings().tournament; return { ...DEFAULTS, ...last, ...(last && { kind: kindOf(last) }) }; });
+  const [value, setValue] = useState(() => { const last = getSettings().tournament; return { ...DEFAULTS, ...last, ...(last && { kind: kindOf(last) }), ...(league && fromLeague(league.state, final)) }; });
+  // The date from the calendar of the league: the one that was tapped, or the next.
+  const plan = league && !final ? upcoming(league.state, Date.now()).find((p) => p.id === params.get('plan')) || nextDate(league.state, Date.now()) : null;
+  const [when, setWhen] = useState(() => toField(plan?.at || nextHalf()));
   const set = (changes) => setValue((old) => ({ ...old, ...changes }));
   const setStructure = (structure) => set({ structure, cut: structure === 'cut' ? 8 : 0 });
   const create = () => {
-    saveSettings({ tournament: value });
+    const { players = [], final: _, seeded, when: __, ...plainValue } = value;
+    if (!final) saveSettings({ tournament: plainValue });
     const made = Date.now();
-    navigate(`/run/${createTournament({ ...value, needList: Boolean(value.needList && !value.alone), fee: value.fee.trim(), name: name.trim() || `${value.kind === 'giant' ? kindName('giant') : whatName(value)}, ${day(made)}`, made, status: 'signup', players: [], played: [] })}`, { replace: true });
+    navigate(`/run/${createTournament({ ...plainValue, ...(league && { league: tagOf(league), eid: newEid(), final, ...(plan && { plan: plan.id }) }), ...(seeded && { seeded }), needList: Boolean(value.needList && !value.alone), fee: value.fee.trim(), name: name.trim() || (league ? usual : '') || `${value.kind === 'giant' ? kindName('giant') : whatName(value)}, ${day(Date.parse(when) || made)}`, made, when: Date.parse(when) || null, status: 'signup', players, played: [] })}`, { replace: true });
   };
+  const count = league ? league.state.events.filter((e) => !e.final).length + 1 : 0;
+  const usual = league && (final ? `${league.state.name}: ${t('Final')}` : `${league.state.name} #${count}`);
   return (
-    <Page title={t('New tournament')} move="scroll" action={<Big onClick={create}>{t('Create')}</Big>}>
-      <Field label={t('Name')} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Friday Night Magic')} maxLength={60} />
+    <Page title={final ? t('Final') : league ? t('New event') : t('New tournament')} line={league?.state.name} move="scroll" action={<Big onClick={create}>{t('Create')}</Big>}>
+      <Field label={t('Name')} value={name} onChange={(e) => setName(e.target.value)} placeholder={usual || t('Friday Night Magic')} maxLength={60} />
+      <div className="mt-4"><Field label={t('Date and time')} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></div>
+      {final && <p className="mt-3 p-4 rounded-xl bg-secondary text-sm"><b className="block mb-1">{t('The best {0} of the table', value.players.length)}</b>{value.players.map((p, i) => `${i + 1}. ${p.name}`).join(', ')}</p>}
       <Kind value={value} set={set} />
       {value.structure !== 'pods' && (
         <>

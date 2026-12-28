@@ -11,7 +11,7 @@ def why(): say('running:', sh(f'pidof {APP}').strip() or 'no'); say('CRASHES', a
 def shot(name): open(f'{out}/{name}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 def nodes():
     if len(failed) > 3: say('FAIL stuck', failed); why(); sys.exit(1)
-    if time.time() - T0 > 1100: shot('too-late'); say('FAIL took too long'); why(); sys.exit(1)
+    if time.time() - T0 > 1500: shot('too-late'); say('FAIL took too long'); why(); sys.exit(1)
     sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml')
     found = re.findall(r'<node[^>]*>', sh('cat /sdcard/ui.xml'))
     # A slow emulator complains about itself: let it go on.
@@ -92,5 +92,43 @@ tap('.*Ana.*Bruno.*|.*Bruno.*Ana.*', 3) or tap('Ana'); sees('Extra time'); shot(
 tap('More'); sh('input swipe 500 1600 500 600'); tap('Delete'); time.sleep(1); shot('delete'); p = [n for n in nodes() if 'text="Delete"' in n]; b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', p[-1]).groups())) if p else None
 if b: sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
 time.sleep(2); sees('Who is playing tonight\\?')
+# A league: two people, one event, the invitation, the poster and Android's print screen and camera.
+def down(n=1): [(sh('input swipe 500 1700 500 500'), time.sleep(1)) for _ in range(n)]
+def look_for(pattern, times=6):   # further down on the page
+    for _ in range(times):
+        if find(pattern): return True
+        down()
+    return False
+def bigger(name):   # the last button of that name: the one in the panel in front
+    p = [n for n in nodes() if f'text="{name}"' in n]; b = list(map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', p[-1]).groups())) if p else None
+    if b: sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}'); time.sleep(2)
+def home():
+    for _ in range(7):
+        if find('Organize'): return
+        sh('input keyevent BACK'); time.sleep(2)
+look_for('New league.*'); tap('New league.*'); sees('How long'); shot('league-new'); tap('Create'); sees('The table fills up.*'); tap('New event'); sees('What is played'); tap('Create'); sees('[A-HJ-KM-NP-Z2-9]{6}', 20)
+look_for('Share the tournament', 2); tap('Share the tournament'); time.sleep(5); shot('invitation'); tap('Send it'); time.sleep(6); shot('send'); say('share menu', texts()[:14]); APP in sh('dumpsys activity activities | grep ResumedActivity') and failed.append('no share menu'); sh('input keyevent BACK'); time.sleep(2)
+if find('Send it'): sh('input keyevent BACK'); time.sleep(2)
+tap('Players'); write('')
+for n in ('Ana', 'Bruno'): sh(f'input text {n}'); time.sleep(1); sh('input keyevent ENTER'); time.sleep(2)
+no_keyboard(); tap('Round'); tap('Pair the first round'); sees('Start the clock'); tap('.*Ana.*Bruno.*|.*Bruno.*Ana.*', 3) or tap('Ana'); sees('Extra time'); tap('Ana 2–0'); tap('Finish the tournament'); tap('Finish'); time.sleep(3)
+tap('More'); look_for('.*Table, events and statistics.*', 3); tap('.*Table, events and statistics.*'); sees('Standings'); time.sleep(2); shot('league'); tap('More'); look_for('Poster of the best.*', 3); tap('Poster of the best.*'); time.sleep(8); shot('poster'); tap('Print'); time.sleep(12); shot('print'); front = sh('dumpsys activity activities | grep ResumedActivity'); say('print screen', 'printspooler' in front, front.strip()[:160]); 'printspooler' in front or failed.append('print')
+sh('input keyevent BACK'); time.sleep(3); look_for('Photograph Ana', 4); tap('Photograph Ana'); time.sleep(8); shot('camera'); front = sh('dumpsys activity activities | grep ResumedActivity'); say('camera', front.strip()[:160]); APP in front and failed.append('no camera'); sh('input keyevent BACK'); time.sleep(3); home()
+# Somebody else's league moves a date while this phone sleeps.
+soon = int(time.time() * 1000) + 9 * 86400000; KL, KE = secrets.token_hex(20), secrets.token_hex(20)
+league = {'type': 'league', 'status': 'league', 'lid': 'emulatorlid', 'name': 'Moving League', 'made': 1, 'points': {'play': 3, 'win': 3, 'draw': 1}, 'best': 0, 'finalists': 8, 'period': 'none', 'players': [], 'played': [], 'events': [], 'same': {}, 'removed': [], 'plan': [{'id': 'one', 'at': soon, 'stamp': 1}]}
+lc = rpc('tour_create', {'p_key': KL, 'p_state': league})['code']
+ec = rpc('tour_create', {'p_key': KE, 'p_state': {'name': 'Moving One', 'status': 'signup', 'kind': 'constructed', 'format': 'Modern', 'structure': 'swiss', 'cut': 0, 'rounds': 3, 'bestOf': 3, 'minutes': 50, 'points': {'win': 5, 'draw': 1}, 'made': soon, 'players': [], 'played': [], 'eid': 'e1', 'league': {'lid': 'emulatorlid', 'name': 'Moving League', 'code': lc, 'private': False}}})['code']
+try:
+    tap('Play'); tap('Join a tournament'); write(ec); no_keyboard(); tap('Join'); sees('Your name', 20); shot('join'); write('Ana'); no_keyboard(); bigger('Join'); time.sleep(3)
+    if find('No, just play'): shot('consent'); tap('No, just play')
+    sees('You are in'); look_for('Moving League.*Table.*', 3); tap('Moving League.*Table.*'); sees('Next: .*', 15); shot('league-player'); time.sleep(4)
+    league['plan'][0].update(at=soon + 86400000, was=soon, stamp=2); rpc('tour_save', {'p_code': lc, 'p_key': KL, 'p_version': 1, 'p_state': league})
+    sh('input keyevent HOME'); time.sleep(2); sh('input keyevent 223'); time.sleep(3); say('job', sh(f'cmd jobscheduler run -f {APP} 4101').strip()); hears('New date'); sh('input keyevent 224'); time.sleep(2); sh('wm dismiss-keyguard'); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('league-news'); sh('cmd statusbar collapse')
+finally:
+    for c, k in ((lc, KL), (ec, KE)): rpc('tour_delete', {'p_code': c, 'p_key': k})
+# What this phone made goes from the server too.
+def delete(): tap('More'); look_for('Delete', 5); tap('Delete'); time.sleep(1); bigger('Delete')
+sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1'); time.sleep(4); home(); tap('Organize'); tap('League.*#1.*'); delete(); look_for('League · .*', 3); tap('League · .*'); delete(); sees('Who is playing tonight\\?')
 sh('input keyevent BACK'); time.sleep(2); say('back leaves the app', APP not in sh('dumpsys activity activities | grep ResumedActivity'))
 say('FAILED', failed); why(); sys.exit(bool(failed))

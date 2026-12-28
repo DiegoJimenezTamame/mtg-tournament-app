@@ -4,9 +4,10 @@ import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomShe
 import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import { Choices } from '@/components/play/Stepper';
 import { onPhone } from '@/lib/device';
+import { getSettings, saveSettings } from '@/lib/settings';
 import { t } from '@/lib/i18n';
 import { Field, field, Note } from '~/components/Page';
-import { countries, costText, dayOf, DAYS, distanceText, eventLink, findZip, homeCountry, inEurope, inMiles, keptNear, locatorLink, lookAround, mapLink, nearPlace, radii, setNearPlace, storeLink, timeOf, UNITY, whereAmI, zipAt } from '~/lib/near';
+import { countries, costText, dayOf, DAYS, distanceText, eventLink, findZip, formatOf, homeCountry, inEurope, inMiles, keptNear, locatorLink, lookAround, mapLink, nearPlace, radii, setNearPlace, storeLink, timeOf, typeOf, UNITY, whereAmI, zipAt } from '~/lib/near';
 
 const Out = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer" className="w-full min-h-[48px] px-4 rounded-xl bg-secondary text-sm font-medium inline-flex items-center justify-center gap-2 text-center">{children}</a>;
 
@@ -86,7 +87,7 @@ function EventSheet({ e, store, place, onStore, onClose }) {
   return (
     <BottomSheet title={e.name} onClose={onClose}>
       <p className="text-lg font-bold first-letter:uppercase">{dayOf(e)}, {timeOf(e)}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{[e.format, costText(e)].filter(Boolean).join(' · ')}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{[formatOf(e), typeOf(e) !== 'other' && typeName(typeOf(e)), costText(e)].filter(Boolean).join(' · ')}</p>
       <p className="mt-3 text-[15px] font-medium">{store?.name}</p>
       <p className="text-sm text-muted-foreground select-text">{store?.address || e.address}{store?.distance != null && ` · ${distanceText(store.distance, place.country)}`}</p>
       {e.about && <p className="mt-3 text-sm whitespace-pre-line select-text max-h-48 overflow-y-auto">{e.about}</p>}
@@ -100,9 +101,29 @@ function EventSheet({ e, store, place, onStore, onClose }) {
 const EventRow = ({ e, store, withDay, onClick }) => (
   <button data-event={e.id} onClick={onClick} className="w-full min-h-[60px] py-2.5 flex items-start gap-3.5 text-left border-b border-border/60 last:border-b-0">
     <span className="w-[52px] flex-shrink-0 font-bold tabular-nums text-action pt-px">{timeOf(e)}</span>
-    <span className="flex-1 min-w-0"><span className="block text-[15px] font-medium leading-snug">{e.name}</span><span className="block text-xs text-muted-foreground mt-0.5">{[withDay && dayOf(e), e.format, costText(e), store?.name || (!withDay && e.address)].filter(Boolean).join(' · ')}</span></span>
+    <span className="flex-1 min-w-0"><span className="block text-[15px] font-medium leading-snug">{e.name}</span><span className="block text-xs text-muted-foreground mt-0.5">{[withDay && dayOf(e), formatOf(e), costText(e), store?.name || (!withDay && e.address)].filter(Boolean).join(' · ')}</span></span>
   </button>
 );
+
+const typeName = (id) => ({ fnm: 'Friday Night Magic', prerelease: t('Prerelease'), launch: t('Release event'), store: t('Store Championship'), qualifier: t('Qualifier'), showdown: 'Showdown', learn: t('Learn to play'), commander: t('Commander night'), league: t('League'), open: t('Open play'), other: t('Other') }[id]);
+const counted = (events, of) => { const n = new Map(); events.forEach((e) => { const k = of(e); if (k) n.set(k, (n.get(k) || 0) + 1); }); return [...n].sort((a, b) => b[1] - a[1]); };
+/** Two lists to choose from. What is chosen stays for the next time, in events and in shops. */
+function Filters({ events, type, format, set }) {
+  const pick = (label, value, key, list, name) => (
+    <label className="flex-1 min-w-0"><span className="sr-only">{label}</span>
+      <select aria-label={label} value={value} onChange={(e) => set({ [key]: e.target.value })} className={`w-full h-11 px-3 rounded-xl text-sm font-medium truncate focus:outline-none focus:ring-2 focus:ring-action ${value ? 'bg-pick text-foreground' : 'bg-secondary'}`}>
+        <option value="">{label}: {t('All')}</option>
+        {(value && !list.some(([k]) => k === value) ? [[value, 0], ...list] : list).map(([k, n]) => <option key={k} value={k}>{name(k)} ({n})</option>)}
+      </select>
+    </label>
+  );
+  return (
+    <div data-filters className="flex gap-2 mb-2">
+      {pick(t('Type'), type, 'type', counted(events.filter((e) => !format || formatOf(e) === format), typeOf), typeName)}
+      {pick(t('Format'), format, 'format', counted(events.filter((e) => !type || typeOf(e) === type), formatOf), (f) => f)}
+    </div>
+  );
+}
 
 const PAGE = 60;
 /** Events or shops around the person's postcode. view: 'events' | 'stores' */
@@ -112,7 +133,8 @@ export default function Near({ view }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [changing, setChanging] = useState(false);
-  const [format, setFormat] = useState('');
+  const [{ type = '', format = '' }, setFilter] = useState(() => getSettings().nearFilter || {});
+  const set = (changes) => { const next = { type, format, ...changes }; setFilter(next); saveSettings({ nearFilter: next }); setMost(PAGE); };
   const [most, setMost] = useState(PAGE);
   const [event, setEvent] = useState(null);
   const [store, setStore] = useState(null);
@@ -126,9 +148,9 @@ export default function Near({ view }) {
 
   const stores = useMemo(() => new Map((data?.stores || []).map((s) => [s.id, s])), [data]);
   const events = useMemo(() => (data?.events || []).filter((e) => e.at > Date.now() - 7200000), [data]);
-  const formats = useMemo(() => { const n = new Map(); events.forEach((e) => e.format && n.set(e.format, (n.get(e.format) || 0) + 1)); return [...n].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([f]) => f); }, [events]);
-  const shown = events.filter((e) => !format || e.format === format);
-  const sheet = changing && <PlaceSheet place={place} onClose={() => setChanging(false)} onDone={(next) => { setChanging(false); setData(keptNear(next)); setFormat(''); setPlace(next); }} />;
+  const shown = events.filter((e) => (!type || typeOf(e) === type) && (!format || formatOf(e) === format));
+  const filtered = Boolean(type || format);
+  const sheet = changing && <PlaceSheet place={place} onClose={() => setChanging(false)} onDone={(next) => { setChanging(false); setData(keptNear(next)); setPlace(next); }} />;
   const searchType = view === 'stores' ? 'stores' : 'magic-events';
 
   if (!place) {
@@ -140,7 +162,9 @@ export default function Near({ view }) {
       </div>
     );
   }
+  const hosts = new Set(shown.map((e) => e.store));
   const list = view === 'stores' ? data?.stores : data?.events;
+  const shops = view === 'stores' ? (list || []).filter((s) => !filtered || hosts.has(s.id)) : [];
   let last = '';
   return (
     <div data-near={view}>
@@ -158,18 +182,19 @@ export default function Near({ view }) {
       {list && failed && <Note className="mb-2">{t('No connection. This is how it was a moment ago.')}</Note>}
       {view === 'events' && list && (
         <>
-          {formats.length > 1 && <div className="mb-1"><Choices label={t('Format')} value={format} onChange={(f) => { setFormat(f); setMost(PAGE); }} options={[{ id: '', label: t('All') }, ...formats.map((f) => ({ id: f, label: f }))]} /></div>}
+          {events.length > 0 && <Filters events={events} type={type} format={format} set={set} />}
           {shown.slice(0, most).map((e) => { const day = dayOf(e); const head = day !== last; last = day; return <React.Fragment key={e.id}>{head && <h3 className="group-name mt-5 mb-0.5 first-letter:uppercase">{day}</h3>}<EventRow e={e} store={stores.get(e.store)} onClick={() => setEvent(e)} /></React.Fragment>; })}
           {shown.length > most && <Plain className="w-full !h-12 mt-3" onClick={() => setMost(most + PAGE)}>{t('Show more')}</Plain>}
-          {!shown.length && <Note className="py-8 text-center">{t('No events in the next {0} days. Try a larger area.', DAYS)}</Note>}
+          {!shown.length && (filtered ? <div className="py-8 text-center"><Note className="mb-3">{t('No events like that around here in the next {0} days.', DAYS)}</Note><Plain onClick={() => set({ type: '', format: '' })}>{t('Show all')}</Plain></div> : <Note className="py-8 text-center">{t('No events in the next {0} days. Try a larger area.', DAYS)}</Note>)}
         </>
       )}
       {view === 'events' && inEurope(place.country) && (list || !busy) && <div className="mt-4"><Out href={UNITY}><ExternalLink size={16} /> {t('More events on Unity League')}</Out></div>}
       {view === 'stores' && list && (
         <>
-          <p className="text-sm text-muted-foreground mb-1">{list.length === 1 ? t('1 shop') : t('{0} shops', list.length)}</p>
-          {list.map((s) => {
-            const n = events.filter((e) => e.store === s.id).length;
+          {events.length > 0 && <Filters events={events} type={type} format={format} set={set} />}
+          <p className="text-sm text-muted-foreground mb-1">{shops.length === 1 ? t('1 shop') : t('{0} shops', shops.length)}{filtered && ` · ${t('with events like that')}`}</p>
+          {shops.map((s) => {
+            const n = shown.filter((e) => e.store === s.id).length;
             return (
               <button key={s.id} data-store={s.id} onClick={() => setStore(s)} className="w-full min-h-[64px] py-2.5 flex items-center gap-3 text-left border-b border-border/60 last:border-b-0">
                 <span className="flex-1 min-w-0"><span className="block text-[15px] font-medium leading-snug">{s.name}</span><span className="block text-xs text-muted-foreground mt-0.5">{s.address}</span>{n > 0 && <span className="block text-xs text-action mt-0.5">{n === 1 ? t('1 event') : t('{0} events', n)}</span>}</span>
@@ -177,12 +202,12 @@ export default function Near({ view }) {
               </button>
             );
           })}
-          {!list.length && <Note className="py-8 text-center">{t('No shops in this area. Try a larger one.')}</Note>}
+          {!shops.length && (filtered && list.length ? <div className="py-8 text-center"><Note className="mb-3">{t('No shop around here has events like that in the next {0} days.', DAYS)}</Note><Plain onClick={() => set({ type: '', format: '' })}>{t('Show all')}</Plain></div> : <Note className="py-8 text-center">{t('No shops in this area. Try a larger one.')}</Note>)}
         </>
       )}
       {list && <p className="mt-6 text-xs text-muted-foreground">{t('From Wizards\' Store & Event Locator. Ask the shop before you travel far.')} {t('Postcodes: © OpenStreetMap contributors.')}</p>}
       {sheet}
-      {store && !event && <StoreSheet store={store} place={place} events={events.filter((e) => e.store === store.id)} onEvent={setEvent} onClose={() => setStore(null)} />}
+      {store && !event && <StoreSheet store={store} place={place} events={shown.filter((e) => e.store === store.id)} onEvent={setEvent} onClose={() => setStore(null)} />}
       {event && <EventSheet e={event} store={stores.get(event.store)} place={place} onClose={() => setEvent(null)} onStore={() => { setStore(stores.get(event.store)); setEvent(null); }} />}
     </div>
   );

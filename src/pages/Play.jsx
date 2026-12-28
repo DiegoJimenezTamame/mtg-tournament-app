@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CheckCheck, Hand, HeartPulse, ListOrdered, LogOut, Rows3, Scale, ScrollText, Swords } from 'lucide-react';
-import { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { CheckCheck, Hand, HeartPulse, ListOrdered, LogIn, LogOut, Rows3, Scale, ScrollText, Share2, Swords, Trophy } from 'lucide-react';
+import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
 import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
@@ -14,16 +14,20 @@ import Matches from '~/components/Matches';
 import Page, { Big, Field, Note, Row, Sure } from '~/components/Page';
 import Podium from '~/components/Podium';
 import Result from '~/components/Result';
+import ShareSheet from '~/components/ShareSheet';
 import Standings from '~/components/Standings';
+import { ConsentRow, ConsentSheet, useAnswer, useCanAnswer } from '~/components/Consent';
+import { isLeague } from '~/lib/league';
+import { follow as followIts, remember, tellAnswer } from '~/lib/leagues';
 import { saveName, syncAccount } from '~/lib/account';
-import { call } from '~/lib/api';
+import { call, playerLink } from '~/lib/api';
 import { disputed, isBye, isPod, now, records, seatOf, standings } from '~/lib/engine';
 import { canStart, startLife } from '~/lib/life';
 import { useLive } from '~/lib/live';
 import { follow } from '~/lib/watch';
 import NewsOffer from '~/components/NewsOffer';
-import { forgetPlay, playOf, savePlay, usePlays } from '~/lib/store';
-import { crowdText, isGiant, nameIn, outcome, pointsText, recordText, roundName, statusText, whatName } from '~/lib/words';
+import { forgetPlay, markPlay, playOf, savePlay, usePlays } from '~/lib/store';
+import { crowdText, inviteOf, isGiant, nameIn, outcome, pointsText, recordText, roundName, statusText, whatName } from '~/lib/words';
 
 const PROBLEMS = {
   closed: t('Sign-up is closed. Ask the organizer.'), taken: t('That name is taken. Is it you? Pick it from the list, or write it differently.'), name: t('Write your name'),
@@ -41,7 +45,14 @@ function Join({ code, state, look, watch }) {
   const phones = state.phones || [];
   const free = state.players.filter((p) => !phones.includes(p.id) && p.out == null);
   const closed = state.closed || state.status === 'done' || now(state)?.kind === 'cut';
-  const join = async (args, called) => {
+  const tag = state.league;
+  const can = useCanAnswer(code, Boolean(tag));
+  const answered = useAnswer(tag?.lid);
+  const [asking, setAsking] = useState(null);
+  const [open, setOpen] = useState(true);   // whoever opens the link is asked right away
+  // An event of a league: first the question about the statistics, then in. Either answer lets him in.
+  const join = (args, called) => { if (tag && can && answered == null) setAsking([args, called]); else enter(args, called); };
+  const enter = async (args, called) => {
     setBusy(true);
     try {
       const { token } = playOf(code) || savePlay(code, {});
@@ -49,18 +60,36 @@ function Join({ code, state, look, watch }) {
       if (answer.problem) toast({ title: PROBLEMS[answer.problem] });
       else {
         await look();
-        savePlay(code, { player: answer.player, name: called, title: state.name });
+        savePlay(code, { player: answer.player, name: called, title: state.name, ...(tag && { league: tag.lid }) });
+        if (tag) { followIts(state, called); tellAnswer(code).catch(() => {}); }
         if (args.p_name && !getSettings().playerName) saveName(name.trim()).catch(() => {});   // the first time; later the profile decides
         ouphe('hop');
       }
     } catch { toast({ title: t('No connection. Try again.') }); }
     setBusy(false);
   };
+  const what = inviteOf(state);
+  const listed = free.length > 0 && state.status !== 'done' && (
+      <>
+        <Heading>{t('Already on the list?')}</Heading>
+        <Note className="mb-2">{t('Tap your name to follow your matches here.')}</Note>
+        <div className="flex flex-wrap gap-2">{[...free].sort((a, b) => a.name.localeCompare(b.name)).map((p) => <Plain key={p.id} disabled={busy} className="!h-11" onClick={() => join({ p_player: p.id }, p.name)}>{p.name}</Plain>)}</div>
+      </>
+    );
   return (
     <>
-      {!closed && (
-        <>
-        {state.needList && <div className="mb-4"><ListNotice /><Note className="mt-1.5">{t('After joining you write it here, or paste it. Only the organizer can read it.')}</Note></div>}
+      {asking && <ConsentSheet league={tag} onClose={() => setAsking(null)} onAnswer={(yes) => { remember(tag.lid, yes); const [args, called] = asking; setAsking(null); enter(args, called); }} />}
+      <div className="p-4 rounded-2xl bg-secondary">
+        <p className="text-[15px] font-bold first-letter:uppercase">{what.when}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{what.what}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{crowdText(state)}</p>
+        {tag && <p className="mt-2 text-sm flex items-center gap-2"><Trophy size={16} className="text-action flex-shrink-0" /> {t('Part of the league {0}', tag.name)}</p>}
+        {state.needList && <div className="mt-3"><ListNotice /></div>}
+      </div>
+      {!closed && <div className="flex mt-4"><Big onClick={() => setOpen(true)}><LogIn size={19} /> {t('Join tournament')}</Big></div>}
+      {open && !closed && !asking && (
+        <BottomSheet title={t('Join tournament')} onClose={() => setOpen(false)}>
+        {state.needList && <div className="mb-4"><ListNotice /><Note className="mt-1.5">{t('After joining you write it here, or paste it. Only the organizer can read it.')}{tag && can && ` ${t('In a league, others see it afterwards only if you agree to the statistics.')}`}</Note></div>}
         <form onSubmit={(e) => { e.preventDefault(); join({ p_name: whole, p_deck: deck }, whole); }} className="grid gap-4 pt-1">
           <Field label={t('Your name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="name" autoCapitalize="words" />
           {team && <Field label={t('Your teammate\'s name')} value={mate} onChange={(e) => setMate(e.target.value)} maxLength={18} autoCapitalize="words" hint={t('One phone for the team is enough.')} />}
@@ -68,16 +97,11 @@ function Join({ code, state, look, watch }) {
           <Primary type="submit" disabled={busy || !name.trim() || (team && !mate.trim())} className="!h-[52px] !text-base">{t('Join')}</Primary>
           {state.status !== 'signup' && <Note>{t('It has already started: you play from the next round.')}</Note>}
         </form>
-        </>
+        {listed}
+        </BottomSheet>
       )}
       {closed && state.status !== 'done' && <Note className="pt-2">{t('Sign-up is closed. Ask the organizer.')}</Note>}
-      {free.length > 0 && state.status !== 'done' && (
-        <>
-          <Heading>{t('Already on the list?')}</Heading>
-          <Note className="mb-2">{t('Tap your name to follow your matches here.')}</Note>
-          <div className="flex flex-wrap gap-2">{[...free].sort((a, b) => a.name.localeCompare(b.name)).map((p) => <Plain key={p.id} disabled={busy} className="!h-11" onClick={() => join({ p_player: p.id }, p.name)}>{p.name}</Plain>)}</div>
-        </>
-      )}
+      {closed && listed}
       <Plain className="w-full !h-12 mt-8" onClick={watch}>{t('Just watch')}</Plain>
     </>
   );
@@ -188,6 +212,7 @@ export default function Play() {
   const [watching, setWatching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const { state, gone, offline, look, put } = useLive(code, { mine: tab === 'mine' ? play?.player : null });
   const me = state && play?.player && state.players.some((p) => p.id === play.player) && (state.phones || []).includes(play.player) ? play.player : null;
 
@@ -200,6 +225,7 @@ export default function Play() {
   }, [state, me, tab, setParams]);
 
   useEffect(() => { if (me) follow(code); }, [me, code]);
+  useEffect(() => { if (me && state.league) { if (play.league !== state.league.lid) markPlay(code, { league: state.league.lid }); followIts(state, play.name); tellAnswer(code).catch(() => {}); } }, [me, code, state?.league?.code, play?.name]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Over: it goes into the history of whoever is logged in.
   const over = Boolean(me && state.status === 'done');
   useEffect(() => { if (over) syncAccount(); }, [over]);
@@ -222,6 +248,7 @@ export default function Play() {
   const warning = offline ? t('No connection. This is how it was a moment ago.') : false;
   if (gone) return <Page title={t('Nothing here')} move="search" action={<Big onClick={() => { forgetPlay(code); navigate('/', { replace: true }); }}>{t('Back to the start')}</Big>}><Note className="pt-6 text-center">{t('There is no tournament with this code.')} {t('Check it with the organizer.')}</Note></Page>;
   if (!state) return <Page title={code} offline={offline ? t('No connection. It tries again by itself.') : false}><LoadingOuphe /></Page>;
+  if (isLeague(state)) return <Navigate to={`/l/${code}`} replace />;
   const line = `${whatName(state)} · ${statusText(state)}${state.fee && state.status === 'signup' ? ` · ${state.fee}` : ''}`;
   if (!me && !watching && state.status !== 'done') return <Page title={state.name} line={line} offline={warning}><Join code={code} state={state} look={look} watch={() => setWatching(true)} /></Page>;
 
@@ -247,12 +274,20 @@ export default function Play() {
         <div className="mt-8">
           {(state.needList || handed) && <Row Icon={ScrollText} title={t('My decklist')} detail={handed ? t('Handed in') : t('Still missing')} onClick={() => navigate(`/p/${code}/deck`)} />}
           {match && canStart(match) && <Row Icon={HeartPulse} title={t('Life counter for this match')} onClick={() => { startLife(state, [me, ...match.p.filter((x) => x !== me)].map(nameIn(state))); navigate('/play/table'); }} />}
+          {state.status === 'signup' && <Row Icon={Share2} title={t('Share the tournament')} detail={t('Bring somebody along')} onClick={() => setSharing(true)} />}
           <Row Icon={Scale} title={t('Rules')} detail={t('What a card does, and its rulings')} onClick={() => navigate('/rules', { state: { back: true } })} />
+        </div>
+      )}
+      {tab === 'mine' && state.league && (
+        <div className="mt-6">
+          {state.league.code && <Row Icon={Trophy} title={state.league.name} detail={t('Table, events and statistics')} onClick={() => navigate(`/l/${state.league.code}`)} />}
+          {me && <ConsentRow code={code} league={state.league} />}
         </div>
       )}
       {tab === 'mine' && me && state.status !== 'done' && state.players.find((p) => p.id === me).out == null && <div><Row Icon={LogOut} bad title={state.status === 'signup' ? t('Leave the tournament') : t('Drop from the tournament')} detail={state.status === 'signup' ? undefined : t('No more rounds for you. Your results stay.')} onClick={() => setLeaving(true)} /></div>}
       {tab === 'pairings' && (round ? <><h2 className="group-name mb-1">{roundName(state)}</h2><Matches state={state} round={round} me={me} /></> : <Note className="pt-6 text-center">{t('The first round hasn\'t been paired yet.')}</Note>)}
       {tab === 'standings' && <Standings state={state} me={me} />}
+      {sharing && <ShareSheet {...inviteOf(state)} code={code} link={playerLink(code)} onClose={() => setSharing(false)} />}
       {leaving && <Sure title={t('Drop out?')} text={state.status === 'signup' ? t('Your name leaves the list.') : t('You get no more matches. Report your current one first.')} yes={state.status === 'signup' ? t('Leave') : t('Drop out')} onYes={leave} onClose={() => setLeaving(false)} />}
     </Page>
   );
