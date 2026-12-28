@@ -44,7 +44,7 @@ def outside(route):
 def phone(browser, who, width=390, height=780, hash_='', scale=2, side='organize', opening=False, bell=False, **settings):
     c = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=scale, has_touch=True, locale='en-GB')
     c.route(re.compile('supabase'), api); c.route(re.compile('scryfall|nominatim|tabletop.wizards'), outside); c.route(re.compile('pwnedpasswords'), lambda r: r.fulfill(status=200, headers={'access-control-allow-origin': '*'}, body='0000:1'))
-    c.add_init_script(f"if(!localStorage.ouphe_side&&{json.dumps(side)})localStorage.ouphe_side={json.dumps(side)}" + ('' if opening else ";sessionStorage.ouphe_opened='1'"))
+    c.add_init_script(f"if(!localStorage.ouphe_side&&{json.dumps(side)})localStorage.ouphe_side={json.dumps(side)}" + ('' if opening else ";localStorage.ouphe_last_used=Date.now()"))
     if bell: c.add_init_script("window.Notification = { permission: 'default', requestPermission: async () => { window.Notification.permission = 'granted'; return 'granted'; } }")   # this browser has none
     if settings: c.add_init_script("if(!localStorage.ouphe_settings)localStorage.ouphe_settings=" + repr(__import__('json').dumps(settings)))
     p = c.new_page(); p.set_default_timeout(15000)
@@ -196,6 +196,7 @@ def crowd(browser):
 def sides(browser):
     """The opening, the first question, and changing sides."""
     p = phone(browser, 'new here', side=None, opening=True); expect(p.locator('[data-opening]')).to_be_visible(); p.wait_for_timeout(2600); p.screenshot(path=f'{SHOTS}/opening.png'); expect(p.locator('[data-opening]')).to_have_count(0, timeout=20000); sees(p, 'What are you here for?'); shot(p, 'welcome'); p.reload(); assert p.locator('[data-opening]').count() == 0
+    again = p.context.new_page(); again.goto(URL); assert again.locator('[data-opening]').count() == 0, 'Android closed it and starts it anew'; again.close(); p.evaluate('localStorage.ouphe_last_used = Date.now() - 7 * 3600000'); again = p.context.new_page(); again.goto(URL); expect(again.locator('[data-opening]')).to_be_visible(); again.close()
     p.get_by_role('button', name=re.compile('^Play')).click(); sees(p, 'Events near you'); assert p.locator('nav button').all_inner_texts() == ['Home', 'Shops', 'History', 'Rules', 'Life']; shot(p, 'play-home'); p.get_by_role('radio', name='Organize').click(); sees(p, 'Who is playing tonight?'); assert p.locator('nav button').all_inner_texts() == ['Tournaments', 'Rules', 'Life']; shot(p, 'organize-home'); p.reload(); sees(p, 'Who is playing tonight?')
     q = phone(browser, 'with a code', side=None, opening=True, hash_='#/ABCDEF'); assert q.locator('[data-opening]').count() == 0; sees(q, 'There is no tournament with this code')
     s = phone(browser, 'skips it', side='play', opening=True); s.locator('[data-opening]').click(); expect(s.locator('[data-opening]')).to_have_count(0, timeout=800)

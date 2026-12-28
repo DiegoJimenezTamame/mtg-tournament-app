@@ -17,5 +17,5 @@ import Opening from '@/opening/Opening';
 
 - There are no picture files here. The Ouphe comes from `public/ouphe/skins`, as everywhere else; circle, runes, orbs and light are drawn by the code.
 - It needs only files that Ouphe Collector has: `@/components/mtg/OupheAct` (`FEET`), `@/components/mtg/OupheWear`, `@/lib/mascot` (`still`), `@/lib/oupheSkins`, `@/lib/wardrobe`, and the CSS class `title`.
-- It shows once each time the app starts, only at the front door (`/` or `#/`), and never when animations are off in the settings or in the phone. This is decided in `wanted()`.
+- It shows when the app is opened after a break of 6 hours (`BREAK`), never when somebody comes back to it from the background, also if Android had closed it meanwhile. Only at the front door (`/` or `#/`), and never when animations are off in the settings or in the phone. This is decided in `wanted()`.
 - To change it: the times are in `pose()` and `orb()`, the moment of the burst is `BURST`, the length is `END`.

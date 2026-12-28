@@ -43,7 +43,7 @@ Ouphe Tournaments is an Android app and a web page for Magic: The Gathering tour
 - **Play**: join a tournament, your matches, events and shops near you, and your history.
 - **Organize**: make tournaments, pair the rounds, and keep the clock and the standings.
 - The app opens with the side you used last, and you switch with a tap. Rules and the life counter are in both.
-- An opening with the Ouphe and his orbs. A tap skips it, and whoever scans a code goes straight in. Other Ouphe apps can use it too: [src/opening](src/opening/README.md).
+- An opening with the Ouphe and his orbs. It plays when you open the app after a break, not when you come back to it. A tap skips it, and whoever scans a code goes straight in. Other Ouphe apps can use it too: [src/opening](src/opening/README.md).
 
 </td>
 </tr>

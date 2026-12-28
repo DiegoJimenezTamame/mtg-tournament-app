@@ -6,9 +6,16 @@ import { EYES as IRIS, useOupheSkin } from '@/lib/oupheSkins';
 import { useOutfit } from '@/lib/wardrobe';
 import { drawBack, drawFront, END, layout, pose } from './magic';
 
-const SEEN = 'ouphe_opened';
-/** Once each time the app starts, and only at its front door: whoever scans a code goes straight in. */
-const wanted = () => /\/(index\.html)?$/.test(window.location.pathname) && /^#?\/?$/.test(window.location.hash) && !still() && !sessionStorage.getItem(SEEN);
+const SEEN = 'ouphe_last_used';
+const BREAK = 6 * 60 * 60 * 1000;
+const lastUsed = () => { try { return Number(localStorage.getItem(SEEN)) || 0; } catch { return Date.now(); } };
+const inUse = () => { try { localStorage.setItem(SEEN, Date.now()); } catch { /* then it isn't known */ } };
+/**
+ * Only when the app opens after a real break, and only at its front door: whoever scans a code goes
+ * straight in. Android closes apps in the background whenever it needs room and starts them anew when
+ * the user comes back, so a new start alone says nothing. What counts is when the app was last used.
+ */
+const wanted = () => Date.now() - lastUsed() > BREAK && /\/(index\.html)?$/.test(window.location.pathname) && /^#?\/?$/.test(window.location.hash) && !still();
 
 /** The Ouphe calls up his orbs. What moves is in magic.js; a tap skips it. */
 function Scene({ words, onDone }) {
@@ -92,6 +99,11 @@ function Scene({ words, onDone }) {
 export default function Opening({ words }) {
   const [on, setOn] = useState(wanted);
   const done = useRef(() => { setOn(false); });
-  useEffect(() => { try { sessionStorage.setItem(SEEN, '1'); } catch { /* then it shows again */ } }, []);
+  useEffect(() => {
+    inUse();
+    const timer = setInterval(() => { if (!document.hidden) inUse(); }, 30000);
+    document.addEventListener('visibilitychange', inUse);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', inUse); };
+  }, []);
   return on ? <Scene words={words} onDone={done.current} /> : null;
 }
