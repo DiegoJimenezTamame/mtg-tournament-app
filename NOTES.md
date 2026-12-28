@@ -9,6 +9,7 @@
 - **Decklists**: table `tournament_lists`, functions `tour_list_save` and `tour_list_get`. `phones` and `lists` in a tournament are added by the server and never saved.
 - **Draft seats** are `seats` in the tournament; `engine.js` has `seatDraft`, `swapSeats`, `seatRest`.
 - **Wizards' locator** has no official interface. `src/lib/near.js` asks the same addresses its web page asks. Browsers are most likely refused, so the page offers a link.
+- **Unity League** (Europe) is only a link: its terms ask for written permission before showing its events elsewhere (info@unityleague.gg). With a yes, its events could join the list in `near.js`.
 - `OupheAct` can write an error to the console when its page closes in the middle of a move. It is harmless.
 
 ## How to change it

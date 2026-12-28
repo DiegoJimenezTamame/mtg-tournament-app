@@ -36,6 +36,9 @@ export function homeCountry() {
 }
 export const inMiles = (country) => ['US', 'GB', 'PR'].includes(country);
 const PER = { mi: 1609.344, km: 1000 };
+/** Unity League has its own calendar of European events. Its terms don't let others show it, so there is only a link. */
+export const inEurope = (country) => 'AD AL AT BA BE BG CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA'.split(' ').includes(country);
+export const UNITY = 'https://unityleague.gg/events/';
 export const radii = (country) => (inMiles(country) ? [5, 10, 25, 50, 100] : [5, 10, 25, 50, 100, 160]);
 export function distanceText(metres, country) {
   if (metres == null) return '';

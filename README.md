@@ -92,6 +92,7 @@ Ouphe Tournaments is an Android app and a web page for Magic: The Gathering tour
 <td valign="top">
 
 - Home shows the Magic events around you, by day and by format. Another tab shows the shops, nearest first.
+- In Europe there is also a link to the event calendar of [Unity League](https://unityleague.gg/events/).
 - Allow the location or write your ZIP or postcode, and choose how far: 5 to 160 km.
 
 </td>

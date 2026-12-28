@@ -6,7 +6,7 @@ import { Choices } from '@/components/play/Stepper';
 import { onPhone } from '@/lib/device';
 import { t } from '@/lib/i18n';
 import { Field, field, Note } from '~/components/Page';
-import { countries, costText, dayOf, DAYS, distanceText, eventLink, findZip, homeCountry, inMiles, keptNear, locatorLink, lookAround, mapLink, nearPlace, radii, setNearPlace, storeLink, timeOf, whereAmI, zipAt } from '~/lib/near';
+import { countries, costText, dayOf, DAYS, distanceText, eventLink, findZip, homeCountry, inEurope, inMiles, keptNear, locatorLink, lookAround, mapLink, nearPlace, radii, setNearPlace, storeLink, timeOf, UNITY, whereAmI, zipAt } from '~/lib/near';
 
 const Out = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer" className="w-full min-h-[48px] px-4 rounded-xl bg-secondary text-sm font-medium inline-flex items-center justify-center gap-2 text-center">{children}</a>;
 
@@ -164,6 +164,7 @@ export default function Near({ view }) {
           {!shown.length && <Note className="py-8 text-center">{t('No events in the next {0} days. Try a larger area.', DAYS)}</Note>}
         </>
       )}
+      {view === 'events' && inEurope(place.country) && (list || !busy) && <div className="mt-4"><Out href={UNITY}><ExternalLink size={16} /> {t('More events on Unity League')}</Out></div>}
       {view === 'stores' && list && (
         <>
           <p className="text-sm text-muted-foreground mb-1">{list.length === 1 ? t('1 shop') : t('{0} shops', list.length)}</p>
