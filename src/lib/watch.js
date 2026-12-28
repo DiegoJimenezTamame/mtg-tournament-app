@@ -43,7 +43,7 @@ function words(e, state, me) {
     case 'removed': return [t('You are not on the list any more'), t('Talk to the organizer if that is wrong.')];
     case 'back': return [t('You are back in the tournament'), t('You play from the next round.')];
     case 'list': return [t('Your decklist is missing'), t('Hand it in before round 1.')];
-    case 'joined': return [e.who.length === 1 ? t('{0} joined', name(e.who[0])) : t('{0} people joined', e.who.length), e.who.length === 1 ? t('{0} players now', e.n) : who(e.who)];
+    case 'joined': return [e.who.length === 1 ? t('{0} joined', name(e.who[0])) : t('{0} people joined', e.who.length), e.who.length === 1 ? (e.n === 1 ? t('1 player') : t('{0} players now', e.n)) : who(e.who)];
     case 'left': return [t('{0} dropped out', names(e.names)), t('No more matches for them.')];
     case 'listIn': return [t('{0} handed in a decklist', who(e.who)), e.n ? t('{0} without a decklist', e.n) : ''];
     case 'listsIn': return [t('All decklists are in'), t('You can start.')];

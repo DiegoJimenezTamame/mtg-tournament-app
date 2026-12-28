@@ -109,7 +109,7 @@ export function syncAccount() {
   if (running) { again = true; return running; }
   put({ busy: true });
   running = startAccount().then(round)
-    .then(() => put({ busy: false, failed: false }), (e) => { console.warn('account', e.message); put({ busy: false, failed: true }); })
+    .then(() => put({ busy: false, failed: false }), (e) => { console.warn('account', e.message); put({ busy: false, failed: !/find the function|schema cache/i.test(e.message) }); })   // a server from before 1.2 knows nothing of accounts
     .finally(() => { running = null; if (again) { again = false; syncAccount(); } });
   return running;
 }
