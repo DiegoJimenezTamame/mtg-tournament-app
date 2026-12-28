@@ -41,10 +41,11 @@ def outside(route):
     else: return route.abort()
     route.fulfill(status=200, headers={**head, 'content-type': 'application/json'}, body=json.dumps(a))
 
-def phone(browser, who, width=390, height=780, hash_='', scale=2, side='organize', opening=False, **settings):
+def phone(browser, who, width=390, height=780, hash_='', scale=2, side='organize', opening=False, bell=False, **settings):
     c = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=scale, has_touch=True, locale='en-GB')
     c.route(re.compile('supabase'), api); c.route(re.compile('scryfall|nominatim|tabletop.wizards'), outside); c.route(re.compile('pwnedpasswords'), lambda r: r.fulfill(status=200, headers={'access-control-allow-origin': '*'}, body='0000:1'))
     c.add_init_script(f"if(!localStorage.ouphe_side&&{json.dumps(side)})localStorage.ouphe_side={json.dumps(side)}" + ('' if opening else ";sessionStorage.ouphe_opened='1'"))
+    if bell: c.add_init_script("window.Notification = { permission: 'default', requestPermission: async () => { window.Notification.permission = 'granted'; return 'granted'; } }")   # this browser has none
     if settings: c.add_init_script("if(!localStorage.ouphe_settings)localStorage.ouphe_settings=" + repr(__import__('json').dumps(settings)))
     p = c.new_page(); p.set_default_timeout(15000)
     p.on('pageerror', lambda e: errors.append(f'{who}: {e}')); p.on('console', lambda m: m.type == 'error' and 'ERR_' not in m.text and 'status of 4' not in m.text and errors.append(f'{who}: {m.text}'))
@@ -223,6 +224,28 @@ def account(browser):
     three.goto(URL + '#/account'); three.get_by_role('button', name=re.compile('^Log out')).click(); tap(three, 'Forgot password?'); three.get_by_label('Email').fill(mail); tap(three, 'Send the code'); three.get_by_label('Code from the email').fill('123456'); tap(three, 'Continue'); three.get_by_label('New password').fill(word + '!'); tap(three, 'Set new password'); expect(three.locator('[data-email]')).to_be_visible()
     tap(three, 'Delete Account'); three.wait_for_timeout(400); shot(three, 'delete-account'); three.get_by_label('Your password').fill('no'); tap(three, 'Delete account for good'); sees(three, 'Wrong password'); three.get_by_label('Your password').fill(word + '!'); tap(three, 'Delete account for good'); sees(three, 'Your account is deleted'); assert three.evaluate('localStorage.ouphe_account') is None
 
+def notices(browser):
+    """Everybody hears what concerns them, with the page in the background."""
+    def pocket(p): p.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })")
+    def catch(p): p.evaluate("window.told = []; ServiceWorkerRegistration.prototype.showNotification = async function (title, o) { window.told.push(title + ' / ' + o.body); }; null")
+    def heard(p, text, ms=30000): p.wait_for_function('text => window.told.some((x) => x.includes(text))', arg=text, timeout=ms)
+    boss = phone(browser, 'boss', bell=True); tap(boss, 'New tournament'); boss.get_by_label('Name', exact=True).fill('Loud Night'); tap(boss, 'Create'); code = boss.locator('[data-code]').inner_text(); sees(boss, 'Get a notification?'); shot(boss, 'news-offer'); tap(boss, 'Turn on'); expect(boss.locator('[data-news-offer]')).to_have_count(0)
+    ps = {}
+    for n in ('Ana', 'Bo'):
+        p = ps[n] = phone(browser, n, side='play', hash_=f'#/{code}', bell=True); p.get_by_label('Your name').fill(n); tap(p, 'Join'); sees(p, 'You are in'); tap(p, 'Turn on'); expect(p.locator('[data-news-offer]')).to_have_count(0)
+    sees(boss, '2 players'); catch(boss); pocket(boss); cy = phone(browser, 'Cy', side='play', hash_=f'#/{code}', bell=True); cy.get_by_label('Your name').fill('Cy'); tap(cy, 'Join'); sees(cy, 'You are in'); tap(cy, 'No, thanks'); heard(boss, 'Cy joined / 3 players now · Loud Night'); cy.get_by_role('button', name='Leave the tournament').click(); cy.get_by_role('dialog').get_by_role('button', name='Leave').click(); heard(boss, 'Cy dropped out')
+    for p in ps.values(): catch(p); pocket(p)
+    boss.evaluate('delete document.hidden'); tap(boss, 'Pair the first round')
+    for a, b in (('Ana', 'Bo'), ('Bo', 'Ana')): heard(ps[a], f'Round 1: table 1 / You play against {b}')
+    tap(boss, 'Start the clock'); [heard(p, 'The clock is running / You have 50 minutes') for p in ps.values()]
+    boss.locator('[data-match]').first.click(); boss.get_by_role('dialog').get_by_role('button', name='+5', exact=True).click(); [heard(p, 'Extra time for your table / +5') for p in ps.values()]; boss.keyboard.press('Escape'); boss.wait_for_timeout(400); pocket(boss)
+    tap(ps['Ana'], 'Call the organizer'); heard(boss, 'Table 1 calls you / Ana is calling'); boss.locator('[data-match]').first.click(); boss.get_by_role('dialog').get_by_role('button', name='Done').click(); heard(ps['Ana'], 'The organizer saw your call'); assert not any('saw your call' in x for x in ps['Bo'].evaluate('window.told'))
+    tap(ps['Ana'], 'Ana 2–0'); heard(ps['Bo'], 'Ana reported a result / You lost 0–2. Is it right?'); heard(boss, 'All results are in'); tap(ps['Bo'], 'No'); heard(boss, 'Table 1 doesn\'t agree'); heard(ps['Ana'], 'You don\'t agree on the result')
+    boss.locator('[data-match]').first.click(); tap(boss, 'Bo 2–0'); heard(ps['Ana'], 'The organizer set your result / You lost 0–2'); tap(boss, 'Finish the tournament'); boss.get_by_role('dialog').get_by_role('button', name='Finish').click(); [heard(p, 'The tournament is over') for p in ps.values()]
+    told = ps['Bo'].evaluate('window.told'); assert len(told) == len(set(told)), told; print('  Bo heard:', *told, sep='\n    ')
+    # switched off by kind, and altogether
+    q = ps['Bo']; q.goto(URL + '#/settings'); q.get_by_role('switch', name=re.compile('^Notifications')).scroll_into_view_if_needed(); shot(q, 'news-settings'); q.get_by_role('region', name='When I play').get_by_role('switch', name='Decklists').click(); assert q.evaluate('JSON.parse(localStorage.ouphe_settings).newsOff') == ['play-lists']; q.get_by_role('switch', name=re.compile('^Notifications')).click(); assert q.evaluate('JSON.parse(localStorage.ouphe_settings).news') is False
+
 def settings(browser):
     p = phone(browser, 'settings', hash_='#/settings'); shot(p, 'settings'); p.get_by_role('button', name=re.compile('Customize')).click(); shot(p, 'ouphe'); p.get_by_role('radio', name='Colors').click(); p.get_by_role('radio', name='Izzet').click(); p.go_back(); sees(p, 'Izzet')
     p.get_by_role('radio', name='Español').click(); p.wait_for_timeout(2500); shot(p, 'settings-es')
@@ -230,7 +253,7 @@ def settings(browser):
 if __name__ == '__main__':
     with sync_playwright() as w:
         b = w.chromium.launch()
-        for part in (sides, account, evening, draft, giant, decklists, around, tools, pods, knockout, crowd, settings):
+        for part in (sides, account, notices, evening, draft, giant, decklists, around, tools, pods, knockout, crowd, settings):
             if len(sys.argv) > 2 and part.__name__ not in sys.argv[2:]: continue
             part(b); print(part.__name__, 'good')
         b.close()

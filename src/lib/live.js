@@ -1,5 +1,5 @@
 // A tournament somebody else runs, as players and the TV see it.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { feedback, onPhone } from '@/lib/device';
 import { getSettings } from '@/lib/settings';
 import { call } from '~/lib/api';
@@ -14,30 +14,47 @@ const withMatch = (state, match) => {
   return { ...state, played: [...state.played.slice(0, -1), { ...last, matches: last.matches.map((m) => (m.id === match.id ? match : m)) }] };
 };
 
-/** { state, gone, offline, look, put }. mine: only news about this player's match, as long as nothing big happens. */
+const listeners = new Set();
+const subscribe = (f) => { listeners.add(f); return () => listeners.delete(f); };
+const hearers = new Set();
+/** f(code, { state, gone, offline }) whenever something new is known about a tournament. */
+export const onLive = (f) => { hearers.add(f); };
+export const seenOf = (code) => seen.get(code);
+const turns = new Map();
+const looked = new Map();
+const turnOf = (code) => turns.get(code) || 0;
+function keep(code, next) {
+  const fresh = next.state !== seen.get(code)?.state;
+  seen.set(code, next);
+  listeners.forEach((f) => f());
+  if (fresh) hearers.forEach((f) => f(code, next));
+}
+/** Asks for news. mine: only about this player's match, as long as nothing big happens. every: not again within these ms. */
+export async function look(code, mine = null, every = 0) {
+  if (Date.now() - (looked.get(code) || 0) < every) return;
+  looked.set(code, Date.now());
+  const me = turnOf(code);
+  const had = seen.get(code) || EMPTY;
+  try {
+    const news = await call('tour_get', { p_code: code, p_version: had.version, p_mark: had.mark, p_mine: had.state ? mine : null });
+    if (me !== turnOf(code)) return;   // something was reported while asking: this is old
+    const old = seen.get(code) || EMPTY;
+    if (news.gone) keep(code, { ...EMPTY, gone: true });
+    else if (news.state) keep(code, { version: news.version, mark: news.mark, state: news.state });
+    else if (news.match) keep(code, { ...old, offline: false, state: withMatch(old.state, news.match) });
+    else if (old.offline) keep(code, { ...old, offline: false });
+  } catch (e) {
+    if (!e.offline) console.error(e);
+    keep(code, { ...(seen.get(code) || EMPTY), offline: true });
+  }
+}
+/** { state, gone, offline, look, put }. mine: see look. */
 export function useLive(code, { mine = null, ms = 8000 } = {}) {
-  const [live, setLive] = useState(() => seen.get(code) || EMPTY);
-  const turn = useRef(0);
-  const keep = useCallback((next) => { seen.set(code, next); setLive(next); }, [code]);
-  const look = useCallback(async () => {
-    const me = turn.current;
-    const had = seen.get(code) || EMPTY;
-    try {
-      const news = await call('tour_get', { p_code: code, p_version: had.version, p_mark: had.mark, p_mine: had.state ? mine : null });
-      if (me !== turn.current) return;   // something was reported while asking: this is old
-      const old = seen.get(code) || EMPTY;
-      if (news.gone) keep({ ...EMPTY, gone: true });
-      else if (news.state) keep({ version: news.version, mark: news.mark, state: news.state });
-      else if (news.match) keep({ ...old, offline: false, state: withMatch(old.state, news.match) });
-      else if (old.offline) keep({ ...old, offline: false });
-    } catch (e) {
-      if (!e.offline) console.error(e);
-      keep({ ...(seen.get(code) || EMPTY), offline: true });
-    }
-  }, [code, mine, keep]);
-  useEvery(ms, look, [look, ms]);
-  const put = useCallback((match) => { turn.current += 1; const old = seen.get(code); if (match && old?.state) keep({ ...old, offline: false, state: withMatch(old.state, match) }); }, [code, keep]);
-  return { ...live, look, put };
+  const live = useSyncExternalStore(subscribe, () => seen.get(code) || EMPTY);
+  const again = useCallback(() => look(code, mine), [code, mine]);
+  useEvery(ms, again, [again, ms]);
+  const put = useCallback((match) => { turns.set(code, turnOf(code) + 1); const old = seen.get(code); if (match && old?.state) keep(code, { ...old, offline: false, state: withMatch(old.state, match) }); }, [code]);
+  return { ...live, look: again, put };
 }
 
 /** Draws again every second while the clock runs. Seconds left, or null. */

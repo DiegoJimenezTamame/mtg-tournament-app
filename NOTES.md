@@ -12,6 +12,7 @@
 - Logging out takes the account's tournaments off the phone, unless something isn't on the server yet.
 - Sign-up emails, their templates and Google are settings of the Supabase project. "Continue with Google" appears once `googleClientId` in `shared/lib/cloudConfig.js` is filled in, and needs `googleSignIn` from the Collector's DevicePlugin.
 - **No `viewport-fit=cover`** in `index.html`: with it, recent Android draws its bars over the page.
+- **Notifications** need nothing on the server. `news.js` compares a tournament before and after (tested in `test/news.mjs`), `watch.js` puts it into words. On Android `WatchService.java`, a foreground service, calls `window.oupheTick` every 15 seconds with the screen off; it runs only while a tournament that was opened in the last 12 hours is going on. In a browser they come while the page lives. For a locked phone with a browser it would take Web Push: a table of subscriptions, a trigger and an Edge Function.
 - **Draft seats** are `seats` in the tournament; `engine.js` has `seatDraft`, `swapSeats`, `seatRest`.
 - **Wizards' locator** has no official interface. `src/lib/near.js` asks the same addresses its web page asks. Browsers are most likely refused, so the page offers a link.
 - **Unity League** (Europe) is only a link: its terms ask for written permission before showing its events elsewhere (info@unityleague.gg). With a yes, its events could join the list in `near.js`.

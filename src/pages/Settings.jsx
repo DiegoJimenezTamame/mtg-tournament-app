@@ -5,15 +5,41 @@ import { Heading } from '@/components/mtg/BottomSheet';
 import OuphePicture from '@/components/mtg/OuphePicture';
 import OupheSkins from '@/components/mtg/OupheSkins';
 import { Choices } from '@/components/play/Stepper';
+import { onPhone } from '@/lib/device';
 import { language, PRINTED, t } from '@/lib/i18n';
 import { FONTS, SKINS } from '@/lib/look';
 import { oupheSkin } from '@/lib/oupheSkins';
 import { getSettings, saveSettings } from '@/lib/settings';
 import Page, { Row, Toggle } from '~/components/Page';
+import { GROUPS } from '~/lib/news';
+import { isOff, toggleGroup, turnOff, turnOn, wantsNews } from '~/lib/watch';
+import { useToast } from '@/components/ui/use-toast';
 import { useAccount } from '~/lib/account';
 
 const SKIN_NAMES = { plum: t('Plum and gold'), ink: t('Ouphe ink'), teal: t('Teal workbench'), frame: t('Old card frame') };
 const FONT_NAMES = { classic: t('Classic'), magic: t('Old Magic cards'), plain: t('Neutral') };
+
+const NEWS = { rounds: t('Pairings, seats and the end'), clock: t('Clock, time out and extra turns'), match: t('Results and the organizer'), lists: t('Decklists'), calls: t('Calls and disagreements'), people: t('People who join or leave'), results: t('All results are in') };
+
+/** Which news somebody wants, for each side. */
+function Notifications() {
+  const { toast } = useToast();
+  const [on, setOn] = useState(wantsNews() === true);
+  const [, again] = useState(0);
+  const flip = async (next) => {
+    if (!next) { turnOff(); setOn(false); return; }
+    try { if (await turnOn() === 'on') setOn(true); else toast({ title: t('Notifications are blocked'), description: t('Allow them for this app in your phone\'s settings.') }); } catch (e) { console.error(e); }
+  };
+  return (
+    <>
+      <div className="mt-5" />
+      <Toggle label={t('Notifications')} hint={onPhone ? t('Also with the screen off, while a tournament is going on') : t('While this page is open. In the Android app also with the screen off')} checked={on} onChange={flip} />
+      {on && [['play', t('When I play')], ['organize', t('When I organize')]].map(([side, title]) => (
+        <section key={side} aria-label={title} className="mt-3"><h4 className="text-xs text-muted-foreground">{title}</h4>{GROUPS[side].map((g) => <Toggle key={g} label={NEWS[g]} checked={!isOff(side, g)} onChange={() => { toggleGroup(side, g); again((n) => n + 1); }} />)}</section>
+      ))}
+    </>
+  );
+}
 
 /** A tiny screen in the colors and shapes of a skin. */
 function SkinChoice({ id, chosen, onClick }) {
@@ -42,6 +68,7 @@ export default function Settings() {
   return (
     <Page title={t('Settings')} move="gear">
       <Row Icon={UserRound} title={t('Ouphe account')} detail={user ? user.email : t('Optional. The same one as in Ouphe Collector')} onClick={() => navigate('/account')} />
+      <Notifications />
       <Heading>{t('Language')}</Heading>
       <Choices label={t('Language')} value={language} onChange={(next) => { saveSettings({ language: next }); window.location.reload(); }} options={Object.entries(PRINTED).map(([id, label]) => ({ id, label }))} />
       <Heading>{t('Appearance')}</Heading>

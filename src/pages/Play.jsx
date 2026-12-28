@@ -19,7 +19,9 @@ import { syncAccount } from '~/lib/account';
 import { call } from '~/lib/api';
 import { disputed, isBye, isPod, now, records, seatOf, standings } from '~/lib/engine';
 import { canStart, startLife } from '~/lib/life';
-import { signal, useLive } from '~/lib/live';
+import { useLive } from '~/lib/live';
+import { follow } from '~/lib/watch';
+import NewsOffer from '~/components/NewsOffer';
 import { forgetPlay, playOf, savePlay, usePlays } from '~/lib/store';
 import { crowdText, isGiant, nameIn, outcome, pointsText, recordText, roundName, statusText, whatName } from '~/lib/words';
 
@@ -193,10 +195,11 @@ export default function Play() {
   const rounds = useRef(null);
   useEffect(() => {
     if (!state) return;
-    if (rounds.current != null && state.played.length > rounds.current && me) { signal(); ouphe('hop'); if (tab !== 'mine') setParams({}, { replace: true }); }
+    if (rounds.current != null && state.played.length > rounds.current && me) { ouphe('hop'); if (tab !== 'mine') setParams({}, { replace: true }); }
     rounds.current = state.played.length;
   }, [state, me, tab, setParams]);
 
+  useEffect(() => { if (me) follow(code); }, [me, code]);
   // Over: it goes into the history of whoever is logged in.
   const over = Boolean(me && state.status === 'done');
   useEffect(() => { if (over) syncAccount(); }, [over]);
@@ -233,6 +236,7 @@ export default function Play() {
   ];
   return (
     <Page title={state.name} line={line} offline={warning} move={{ mine: 'sword', pairings: 'shuffle', standings: 'star' }[tab]} action={writes && <Big onClick={() => navigate(`/p/${code}/deck`)}><ScrollText size={19} /> {t('Write my decklist')}</Big>} tabs={tabs} tab={tab} onTab={(next) => setParams(next === 'mine' ? {} : { tab: next }, { replace: true })}>
+      {tab === 'mine' && me && state.status !== 'done' && <NewsOffer />}
       {tab === 'mine' && (me ? <Mine state={state} code={code} me={me} act={act} busy={busy} /> : (
         <>
           {state.status === 'done' ? <Podium state={state} id={code} /> : round ? <Clock round={round} /> : <Say title={crowdText(state)}>{t('The first round hasn\'t been paired yet.')}</Say>}

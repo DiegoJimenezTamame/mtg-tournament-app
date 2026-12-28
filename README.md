@@ -88,6 +88,20 @@ Without it, everything else works the same.
 </tr>
 </table>
 
+### 🔔 Notifications
+
+Everybody hears only what concerns them, and can switch off each kind in the settings.
+
+| Players | Organizers |
+|---|---|
+| Table and opponent of a new round, a bye, a changed table | Somebody joined or dropped out |
+| Draft seat, missing decklist | A table calls, or doesn't agree on a result |
+| The clock starts, stops, five minutes left, time out and extra turns, extra time for their table | Five minutes left, time out, and how many still play |
+| A result to confirm, a disagreement, what the organizer decided, the organizer saw the call | Decklists handed in, and when all are in |
+| Final standings | All results are in: pair the next round |
+
+In the Android app they also arrive with the screen off, while a tournament is going on. In a browser they arrive while the page is open.
+
 ### 🪑 Draft seats
 
 <table>
@@ -299,7 +313,7 @@ Run `server/tournaments.sql`, `server/tournaments-1.1.sql` and `server/tournamen
 GitHub Actions runs the first line on every push, builds the page and the app, and publishes the page.
 
 ```bash
-npm test                                             # translations, and 930 whole tournaments with random results
+npm test                                             # translations, who hears what, and 930 whole tournaments with random results
 sh test/database.sh && node test/database.mjs        # the server, on a local copy
 node test/server.mjs 5555 & python3 test/phones.py   # an evening with many phones at once
 ```
@@ -333,6 +347,8 @@ test/             Tests
 | `history.js` | What a player keeps of a tournament |
 | `cloudDecks.js` | Reads the decks of Ouphe Collector |
 | `side.js` | Play or organize |
+| `news.js` | Who has to hear what: the difference between a tournament before and now |
+| `watch.js` | Follows what is going on, words the news, and shows them |
 | `near.js` | Places, events and shops |
 | `life.js` | Opens the Collector's life counter for a match |
 | `words.js` | How rounds, results and records are written |

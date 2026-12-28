@@ -11,7 +11,7 @@ def why(): say('running:', sh(f'pidof {APP}').strip() or 'no'); say('CRASHES', a
 def shot(name): open(f'{out}/{name}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 def nodes():
     if len(failed) > 3: say('FAIL stuck', failed); why(); sys.exit(1)
-    if time.time() - T0 > 900: shot('too-late'); say('FAIL took too long'); why(); sys.exit(1)
+    if time.time() - T0 > 1100: shot('too-late'); say('FAIL took too long'); why(); sys.exit(1)
     sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml')
     found = re.findall(r'<node[^>]*>', sh('cat /sdcard/ui.xml'))
     # A slow emulator complains about itself: let it go on.
@@ -63,6 +63,25 @@ say('EVENTS', texts()[:60]); tap('Shops'); time.sleep(6); shot('shops'); say('SH
 tap('Rules'); sees('For organizers and judges'); shot('rules'); tap('Life'); sees('Starting life'); shot('life'); tap('Home')
 tap('Organize'); sees('Who is playing tonight\\?'); shot('organize'); tap('New tournament'); sees('What is played'); shot('new'); tap('Create')
 code = sees('[A-HJ-KM-NP-Z2-9]{6}', 20); shot('signup')   # this comes from the real server
+# Notifications: with the app in the background and the screen off, somebody joins from somewhere else.
+import json, urllib.request
+CLOUD = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../shared/lib/cloudConfig.js')).read()
+URL, KEY = re.search(r"url: '([^']+)'", CLOUD)[1], re.search(r"key: '([^']+)'", CLOUD)[1]
+def rpc(name, args): return json.load(urllib.request.urlopen(urllib.request.Request(f'{URL}/rest/v1/rpc/{name}', json.dumps(args).encode(), {'apikey': KEY, 'content-type': 'application/json'}), timeout=30))
+def posted(): return re.findall(r'android\.(?:title|text)=String \(([^)]*)\)', sh(f'dumpsys notification --noredact | grep -A60 "pkg={APP}"'))
+sees('Get a notification\\?'); tap('Turn on'); time.sleep(3); shot('ask-news'); tap('(?i)allow', 4); time.sleep(4); say('service', 'WatchService' in sh(f'dumpsys activity services {APP}'), posted())
+def hears(what, tries=12):
+    for _ in range(tries):
+        got = posted()
+        if any(what in x for x in got): say('ok   notification:', [x for x in got if what in x][0]); return
+        time.sleep(5)
+    failed.append(f'no notification: {what}'); say('FAIL no notification', what, posted())
+sh('input keyevent HOME'); time.sleep(2); sh('input keyevent 223'); time.sleep(20)   # the screen is off
+import secrets
+token = secrets.token_hex(20)
+if code: say('joins', rpc('tour_join', {'p_code': code, 'p_token': token, 'p_name': 'Zoe'})); hears('Zoe joined')
+if code: rpc('tour_act', {'p_code': code, 'p_token': token, 'p_do': 'drop'}); hears('Zoe dropped out')
+sh('input keyevent 224'); time.sleep(2); sh('wm dismiss-keyguard'); time.sleep(1); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('notifications'); sh('cmd statusbar collapse'); time.sleep(1); sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1'); time.sleep(5); shot('back-again')
 tap('Players')
 write('')
 for n in ('Ana', 'Bruno'): sh(f'input text {n}'); time.sleep(1); sh('input keyevent ENTER'); time.sleep(2)

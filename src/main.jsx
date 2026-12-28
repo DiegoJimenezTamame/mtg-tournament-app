@@ -4,5 +4,7 @@ import '@/index.css';
 import '~/app.css';
 import '@/lib/look';
 import App from '~/App';
+import { startWatching } from '~/lib/watch';
 
+startWatching();
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);

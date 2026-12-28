@@ -14,6 +14,10 @@ const listeners = new Set();
 const subscribe = (f) => { listeners.add(f); return () => listeners.delete(f); };
 const tell = () => listeners.forEach((f) => f());
 export const onStore = subscribe;
+const hearers = new Set();
+/** f(id, before, after) when another phone changed a tournament of mine. */
+export const onNews = (f) => { hearers.add(f); };
+const hear = (id, before, after) => hearers.forEach((f) => f(id, before, after));
 
 // ---------------------------------------------------------------- my own tournaments
 // { id, key, code, version, mark, state, dirty, offline }
@@ -124,7 +128,9 @@ async function exchange(id) {
       if (news.gone) { put(id, { lost: true }); return; }
       if (!news.state || !getRecord(id)) return;
       if (!getRecord(id).dirty) {
-        const state = keepSeats(getRecord(id).state, news.state);
+        const before = getRecord(id).state;
+        const state = keepSeats(before, news.state);
+        hear(id, before, state);
         put(id, { state, version: news.version, mark: news.mark, dirty: state !== news.state });
         if (state === news.state) return;
       }
@@ -135,7 +141,7 @@ async function exchange(id) {
     r = getRecord(id);
     if (!r) return;
     if (answer.gone) { put(id, { lost: true, dirty: false }); return; }
-    if (answer.conflict) { put(id, { state: { ...merge(r.state, answer.state), phones: answer.state.phones, lists: answer.state.lists }, version: answer.version, mark: answer.mark }); continue; }
+    if (answer.conflict) { const joined = { ...merge(r.state, answer.state), phones: answer.state.phones, lists: answer.state.lists }; hear(id, r.state, joined); put(id, { state: joined, version: answer.version, mark: answer.mark }); continue; }
     r = put(id, { version: answer.version, mark: answer.mark, dirty: r.state !== sent, sentEdit: sent.edit || 0, sentPlayers: sent.players.length });
     if (!r.dirty) return;
   }

@@ -4,6 +4,8 @@ import { ListOrdered, MoreHorizontal, Swords, Users } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import Page, { Big, Note } from '~/components/Page';
 import { forget, sync, useEvery, useRecord } from '~/lib/store';
+import NewsOffer from '~/components/NewsOffer';
+import { follow } from '~/lib/watch';
 import { needsYou, statusText, whatName } from '~/lib/words';
 import More from '~/pages/run/More';
 import Players from '~/pages/run/Players';
@@ -19,7 +21,7 @@ export default function Run() {
   const record = useRecord(id);
   const [params, setParams] = useSearchParams();
   const [open, setOpen] = useState(null);
-  useEvery(4000, () => sync(id), [id]);
+  useEvery(4000, () => { sync(id); follow(record?.code); }, [id, record?.code]);
   if (!record) return <Navigate to="/" replace />;
   const { state } = record;
   if (record.lost) return <Page title={state.name} action={<Big onClick={() => { forget(id); navigate('/', { replace: true }); }}>{t('Remove it from this phone')}</Big>}><Note className="pt-6 text-center">{t('This tournament was deleted on another phone, or it is older than 120 days.')}</Note></Page>;
@@ -43,6 +45,7 @@ export default function Run() {
       tab={tab}
       onTab={(next) => setParams(next === 'round' ? {} : { tab: next }, { replace: true })}
     >
+      {tab === 'round' && record.code && !state.alone && state.status !== 'done' && <NewsOffer organizer />}
       <Tab record={record} open={open} setOpen={setOpen} />
     </Page>
   );
