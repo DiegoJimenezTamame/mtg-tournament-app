@@ -8,7 +8,9 @@ import Main from '~/components/Main';
 import Page from '~/components/Page';
 import { useArt } from '~/lib/account';
 import { faceOf, useFace } from '~/lib/faces';
-import { dressLife } from '~/lib/life';
+import { dressLife, matchNow, seatLife, seatsOf } from '~/lib/life';
+import { useLive } from '~/lib/live';
+import { usePlays } from '~/lib/store';
 
 const PAPERS = [[t('Comprehensive rules'), t('Everything about the game itself'), 'https://magic.wizards.com/en/rules'], [t('Tournament rules and penalties'), t('Tournament rules, infractions and their penalties, for judges'), 'https://wpn.wizards.com/en/rules-documents']];
 
@@ -25,9 +27,21 @@ export const Rules = () => (
 /** The Collector's life counter: here it is set up, and /play/table is the game. */
 /** My picture is on my seat from the start; when it has to be fetched first, the page begins again with it. */
 function Dressed() { useState(dressLife); return <CollectorPlay />; }
+/** In the middle of a tournament, the people of my match are on it already. */
+function InMatch({ play }) {
+  const { state } = useLive(play.code, { mine: play.player });
+  const match = matchNow(state, play.player);
+  const seats = match && seatsOf(state, match, play.player);
+  const theirs = useFace(seats?.faces[1]);
+  const key = match ? `${play.code} ${match.id} ${match.p.join()}` : '';
+  if (state) seatLife(key, seats);
+  return <Dressed key={state ? `${key || 'free'}${theirs ? ' seen' : ''}` : 'asking'} />;
+}
 export function Life() {
   const src = useFace(faceOf(useArt()));
-  return <Main title={t('Life counter')} move="star" bare lifted><Dressed key={src ? 'with' : 'without'} /></Main>;
+  const play = usePlays().find((p) => p.player && Date.now() - p.at < 16 * 36e5);
+  const [none] = useState(() => { if (!play) seatLife('', null); return true; });
+  return <Main title={t('Life counter')} move="star" bare lifted>{play ? <InMatch key={src ? 'with' : 'without'} play={play} /> : none && <Dressed key={src ? 'with' : 'without'} />}</Main>;
 }
 
 export function CardPicture() {

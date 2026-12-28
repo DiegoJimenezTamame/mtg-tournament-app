@@ -20,11 +20,11 @@ import { ConsentRow, ConsentSheet, useAnswer, useCanAnswer } from '~/components/
 import { isLeague } from '~/lib/league';
 import { follow as followIts, remember, tellAnswer } from '~/lib/leagues';
 import Face, { Crowd, Host } from '~/components/Face';
-import { faceIn, faceOf } from '~/lib/faces';
+import { faceIn } from '~/lib/faces';
 import { saveName, syncAccount, tellFace } from '~/lib/account';
 import { call, playerLink } from '~/lib/api';
 import { disputed, isBye, isPod, now, records, seatOf, standings } from '~/lib/engine';
-import { canStart, startLife } from '~/lib/life';
+import { canStart, seatsOf, startLife } from '~/lib/life';
 import { useLive } from '~/lib/live';
 import { follow } from '~/lib/watch';
 import NewsOffer from '~/components/NewsOffer';
@@ -277,7 +277,7 @@ export default function Play() {
       {tab === 'mine' && me && state.status !== 'done' && (
         <div className="mt-8">
           {(state.needList || handed) && <Row Icon={ScrollText} title={t('My decklist')} detail={handed ? t('Handed in') : t('Still missing')} onClick={() => navigate(`/p/${code}/deck`)} />}
-          {match && canStart(match) && <Row Icon={HeartPulse} title={t('Life counter for this match')} onClick={() => { { const seats = [me, ...match.p.filter((x) => x !== me)]; startLife(state, seats.map(nameIn(state)), seats.map((x) => (x === me ? faceOf(getSettings().playerArt) : '') || faceIn(state)(x))); } navigate('/play/table'); }} />}
+          {match && canStart(match) && <Row Icon={HeartPulse} title={t('Life counter for this match')} onClick={() => { startLife(seatsOf(state, match, me)); navigate('/play/table'); }} />}
           {state.status === 'signup' && <Row Icon={Share2} title={t('Share the tournament')} detail={t('Bring somebody along')} onClick={() => setSharing(true)} />}
           <Row Icon={Scale} title={t('Rules')} detail={t('What a card does, and its rulings')} onClick={() => navigate('/rules', { state: { back: true } })} />
         </div>
