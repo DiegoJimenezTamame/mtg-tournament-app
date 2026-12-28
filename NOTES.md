@@ -8,7 +8,7 @@
 - The same page does everything, so an organizer with an iPhone can use the browser.
 - **Decklists**: table `tournament_lists`, functions `tour_list_save` and `tour_list_get`. `phones` and `lists` in a tournament are added by the server and never saved.
 - **Accounts** are the ones of Ouphe Collector (the same Supabase project; `shared/lib/cloud.js` is its file). `tour_link` puts a tournament into an account, `tour_open` gives another phone of that account a secret of its own, `tour_mine` lists them. After that every phone works as before, with its secret and without the login, also offline. The login is only loaded when somebody has an account.
-- `server/tournaments-1.2.sql` has to be on the server for tournaments in accounts and the history. Check with `select to_regclass('public.tournament_members')`; until then the app works, and these two stay empty.
+- (On the server since 28 December 2026, checked.) `server/tournaments-1.2.sql` has to be on the server for tournaments in accounts and the history. Check with `select to_regclass('public.tournament_members')`; until then the app works, and these two stay empty.
 - **History** (`tournament_history`) is written by the player's own phone when a tournament is over, straight into the table; row-level security keeps it private. The names of the others are left out on purpose. A removed entry stays as `{deleted: true}`, or the next look would bring it back.
 - Logging out takes the account's tournaments off the phone, unless something isn't on the server yet.
 - Sign-up emails, their templates and Google are settings of the Supabase project. "Continue with Google" appears once `googleClientId` in `shared/lib/cloudConfig.js` is filled in, and needs `googleSignIn` from the Collector's DevicePlugin.
