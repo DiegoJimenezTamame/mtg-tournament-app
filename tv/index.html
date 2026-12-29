@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<!-- The short address for a TV: .../tv asks for the code, .../tv/#ABC234 opens that tournament. -->
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ouphe Tournaments</title></head>
+<body style="background:#231C2C"><script>
+var code = location.hash.replace(/[^A-Za-z2-9]/g, '');
+location.replace('../#/screen' + (code ? '/' + code : ''));
+</script></body></html>
