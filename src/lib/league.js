@@ -15,7 +15,7 @@ export function idOf(name) {
   return (a.toString(36) + (b >>> 0).toString(36)).slice(0, 11);
 }
 export const makeLeague = (settings, lid, now) => ({
-  type: 'league', status: 'league', lid, made: now, touched: now, format: '', best: 0, finalists: 8, private: false, period: 'none', from: null, to: null, ...settings,
+  type: 'league', status: 'league', lid, made: now, touched: now, format: '', best: 0, finalists: 8, private: false, order: 'final', period: 'none', from: null, to: null, ...settings,
   points: { ...POINTS, ...settings.points }, players: [], played: [], events: [], plan: [], same: {}, removed: [],
 });
 
@@ -103,18 +103,106 @@ export function planNews(before, s, now) {
   return news.sort((a, b) => a.at - b.at);
 }
 
-// ---------------------------------------------------------------- private statistics
-/** What goes to the server: with private statistics, all of it in a field that players never get. */
-export function pack(s) {
-  if (!isLeague(s) || !s.private) return s;
-  const nobody = scrub({ ...s, players: s.players.map(({ lists, ...p }) => ({ ...p, stats: false })) });
-  return { ...nobody, hidden: { players: s.players, events: s.events } };
+// ---------------------------------------------------------------- who sees what
+// show: { players, decks, lists, cards, poster }, each { who, when, names }. The organizer's phone works out what
+// each group may see and sends only that. Everything else goes into `hidden`, which the server gives to organizers
+// alone, except hidden.inner: that part it also gives to people who play in the league.
+export const ITEMS = ['players', 'decks', 'lists', 'cards', 'poster'];
+export const WHO = ['org', 'in', 'all'];
+export const WHEN = ['now', 'week', 'end'];
+const NAMED = ['decks', 'lists'];   // where the names of the players can stay out
+export const hasNames = (item) => NAMED.includes(item);
+export const same = (who, when = 'now', names = true) => Object.fromEntries(ITEMS.map((x) => [x, { who, when, names }]));
+/** The rules of a league, also of one from before there was a choice. */
+export function rulesOf(s) {
+  const usual = same(s.private ? 'org' : 'all');
+  return Object.fromEntries(ITEMS.map((x) => [x, { ...usual[x], ...(!s.show && x === 'poster' && { who: 'all' }), ...s.show?.[x] }]));
 }
+export const isOpen = (rules) => ITEMS.every((x) => rules[x].who === 'all' && rules[x].when === 'now' && rules[x].names);
+/** Older versions of the app only know private or not. For them everything that isn't open is private. */
+export const withRules = (show) => ({ show, private: ITEMS.some((x) => x !== 'poster' && !(show[x].who === 'all' && show[x].when === 'now' && show[x].names)) });
+/** Whether b shows no more than a: after somebody agreed, the rules can only become stricter. */
+export const stricter = (a, b) => b.who === 'org' || (WHO.indexOf(b.who) <= WHO.indexOf(a.who) && WHEN.indexOf(b.when) >= WHEN.indexOf(a.when) && (a.names || !b.names));
+const finalDone = (s) => s.events.some((e) => e.final && e.done);
+const opened = (s, rule, at, now) => rule.when === 'now' || isOver(s) || finalDone(s) || Boolean(s.to && now > s.to) || (rule.when === 'week' && now >= at + 7 * 864e5);
+/** May this group see it? event: of that evening; without one, of any at all. */
+export function maySee(s, item, who, now, event = null) {
+  const rule = rulesOf(s)[item];
+  if (who === 'org') return true;
+  if (WHO.indexOf(who) > WHO.indexOf(rule.who)) return false;
+  return event ? opened(s, rule, event.at, now) : item === 'poster' ? opened(s, rule, Infinity, now) : s.events.some((e) => e.done && opened(s, rule, e.at, now));
+}
+/** Changes when time opens something, so that the organizer's phone sends it out. */
+export const gateOf = (s, now) => (isOpen(rulesOf(s)) ? '' : ITEMS.map((x) => s.events.filter((e) => e.done && opened(s, rulesOf(s)[x], e.at, now)).length).join('-'));
+
+const slim = ({ id, key, name, w, l, d, n, firsts, streak: run, people }) => ({ ...(id && { id }), key, ...(name && { name }), w, l, d, n, firsts, ...(run != null && { streak: run }), ...(people && { people }) });
+/** The league as one group sees it: { players, events, sums }. sums are ready numbers, for what is shown without its details. */
+function viewFor(s, who, now) {
+  const rules = rulesOf(s);
+  const ok = (item, e) => maySee(s, item, who, now, e);
+  const events = s.events.map((e) => {
+    if (!e.done) return e;
+    const [stats, decks] = [ok('players', e), ok('decks', e) && rules.decks.names];
+    return { ...e, rows: e.rows.map((r) => ({ ...r, deck: decks ? r.deck : '', seq: stats ? r.seq : '' })), games: stats ? e.games : [], pods: stats ? e.pods : [] };
+  });
+  const players = s.players.map(({ lists, ...p }) => {
+    const mine = {};
+    if (lists && rules.lists.names) {
+      const first = new Map();   // the hints to an equal list are made new: the first one may be closed
+      s.events.forEach((e) => { const x = lists[e.id]; if (!x || !ok('lists', e)) return; const from = typeof x === 'string' ? x : e.id; if (typeof lists[from] !== 'object') return; mine[e.id] = first.get(from) || lists[from]; if (!first.has(from)) first.set(from, e.id); });
+    }
+    return { ...p, stats: agrees(p) && maySee(s, 'players', who, now), ...(Object.keys(mine).length && { lists: mine }) };
+  });
+  const sums = {};
+  const of = (item) => numbers({ ...s, events: s.events.filter((e) => e.done && ok(item, e)) });
+  if (maySee(s, 'players', who, now)) { const n = of('players'); sums.players = { best: n.best.map(slim), enough: n.enough, records: n.records }; }
+  if (maySee(s, 'decks', who, now)) sums.decks = of('decks').decks.map(slim);
+  if (maySee(s, 'lists', who, now)) sums.lists = of('lists').lists.map(({ deck, name, p, place, event, w, l, d, list }) => (rules.lists.names ? { deck, name, p, place, event: { id: event.id, name: event.name, format: event.format }, w, l, d, list } : { deck, w, l, d, list, event: { format: event.format } }));
+  if (maySee(s, 'cards', who, now)) { const n = of('cards'); sums.cards = { played: n.played, strong: n.strong, often: n.often, listCount: n.listCount }; }
+  return { players, events, sums };
+}
+/** What players see beyond everybody: only the difference. */
+function beyond(all, inner) {
+  const rows = {};
+  const games = {};
+  inner.events.forEach((e, i) => {
+    const o = all.events[i];
+    if (e.rows.some((r, k) => r.deck !== o.rows[k].deck || r.seq !== o.rows[k].seq)) rows[e.id] = e.rows.map((r) => [r.deck, r.seq]);
+    if (e.games.length !== o.games.length || e.pods.length !== o.pods.length) games[e.id] = [e.games, e.pods];
+  });
+  const lists = Object.fromEntries(inner.players.filter((p, i) => p.lists && JSON.stringify(p.lists) !== JSON.stringify(all.players[i].lists)).map((p) => [p.id, p.lists]));
+  return { rows, games, lists, stats: inner.players.filter((p) => p.stats).map((p) => p.id), sums: inner.sums };
+}
+/** What goes to the server. */
+export function pack(s, now = Date.now()) {
+  if (!isLeague(s) || isOpen(rulesOf(s))) return s;
+  const all = viewFor(s, 'all', now);
+  const inner = ITEMS.some((x) => rulesOf(s)[x].who === 'in') ? beyond(all, viewFor(s, 'in', now)) : null;
+  const out = { ...s, ...all, hidden: { players: s.players, events: s.events, ...(inner && { inner }) } };
+  // A very big league: the details that the numbers were made from stay at home, the numbers go.
+  if (weigh(out) > LIMIT) { out.players = all.players.map(({ lists, ...p }) => p); if (inner) inner.lists = {}; }
+  if (weigh(out) > LIMIT && inner) { inner.games = {}; inner.rows = {}; }
+  return out;
+}
+/** The league of an organizer. */
 export function unpack(s) {
   if (!isLeague(s) || !s.hidden) return s;
-  const { hidden, ...rest } = s;
+  const { hidden, sums, ...rest } = s;
   return { ...rest, players: hidden.players, events: hidden.events };
 }
+/** The league of somebody who plays in it: the server added `inner`. */
+export function unfold(s) {
+  if (!isLeague(s) || !s.inner) return s;
+  const { inner, ...rest } = s;
+  const yes = new Set(inner.stats);
+  return {
+    ...rest, within: true, sums: inner.sums,
+    players: s.players.map((p) => ({ ...p, stats: yes.has(p.id), ...(inner.lists[p.id] && { lists: inner.lists[p.id] }) })),
+    events: s.events.map((e) => ({ ...e, ...(inner.rows[e.id] && { rows: e.rows.map((r, i) => ({ ...r, deck: inner.rows[e.id][i]?.[0] ?? r.deck, seq: inner.rows[e.id][i]?.[1] ?? r.seq })) }), ...(inner.games[e.id] && { games: inner.games[e.id][0], pods: inner.games[e.id][1] }) })),
+  };
+}
+/** As everybody sees it, for the poster on the wall. */
+export const publicView = (s, now = Date.now()) => (isOpen(rulesOf(s)) ? s : { ...s, ...viewFor(s, 'all', now) });
 
 /** Follows "this is the same person as". */
 export function real(league, id) {
@@ -294,14 +382,13 @@ export function playerOf(league, id) {
   const stats = agrees(league.players.find((p) => p.id === id));
   const rows = results(league).filter((r) => r.p === id).sort((a, b) => b.event.at - a.event.at);
   const base = { id, name: name(id), stats, rows, ...add(rows), decks: [], formats: [], against: [] };
-  if (!stats) return base;
   const against = new Map();
   const meet = (o, how) => { if (!o || o === id) return; if (!against.has(o)) against.set(o, { id: o, name: name(o), w: 0, l: 0, d: 0 }); against.get(o)[how] += 1; };
   done(league).forEach((e) => {
     e.games.forEach(([a, b, x, y]) => { const [p, q] = [real(league, a), real(league, b)]; if (p === id) meet(q, x === y ? 'd' : x > y ? 'w' : 'l'); else if (q === id) meet(p, x === y ? 'd' : y > x ? 'w' : 'l'); });
     e.pods.forEach(([w, ...ids]) => { const all = ids.map((x) => x && real(league, x)); const me = all.indexOf(id); if (me < 0) return; all.forEach((o, i) => { if (i !== me) meet(o, w === me ? 'w' : w === i ? 'l' : 'd'); }); });
   });
-  return { ...base, decks: by(rows, (r) => r.deck), formats: by(rows, (r) => r.event.format), against: [...against.values()].sort((a, b) => b.w + b.l + b.d - (a.w + a.l + a.d) || b.w - a.w || a.name.localeCompare(b.name)) };
+  return { ...base, decks: by(rows, (r) => r.deck), formats: stats ? by(rows, (r) => r.event.format) : [], against: [...against.values()].sort((a, b) => b.w + b.l + b.d - (a.w + a.l + a.d) || b.w - a.w || a.name.localeCompare(b.name)) };
 }
 const BASICS = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'wastes'].flatMap((n) => [n, `snow-covered ${n}`]));
 /** Matches won in a row, over all events. */

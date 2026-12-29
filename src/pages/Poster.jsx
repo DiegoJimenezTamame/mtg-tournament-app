@@ -9,7 +9,7 @@ import { onPhone, share } from '@/lib/device';
 import { t } from '@/lib/i18n';
 import Face from '~/components/Face';
 import Page, { Big, Note, Second } from '~/components/Page';
-import { champion, isLeague } from '~/lib/league';
+import { champion, isLeague, maySee, publicView } from '~/lib/league';
 import { useLive } from '~/lib/live';
 import { bestOf, crowd, drawPoster, photosOf, printPoster, readPhoto, savePhoto } from '~/lib/poster';
 import { useRecord } from '~/lib/store';
@@ -20,7 +20,7 @@ const icon = 'relative w-11 h-11 rounded-xl bg-secondary grid place-items-center
 export function SharedPoster() {
   const code = useParams().code.toUpperCase();
   const { state, gone } = useLive(code, { ms: 60000 });
-  if (gone || (state && !isLeague(state))) return <Navigate to={`/l/${code}`} replace />;
+  if (gone || (state && (!isLeague(state) || !maySee(state, 'poster', state.within ? 'in' : 'all', Date.now())))) return <Navigate to={`/l/${code}`} replace />;
   return state ? <Sheet league={state} back={`/l/${code}`} /> : <Page title={t('Poster of the best')} back={`/l/${code}`}><LoadingOuphe /></Page>;
 }
 /** The best of a league on a page to print, with photos of them. */
@@ -30,26 +30,30 @@ export default function Poster() {
   return isLeague(record?.state) ? <Sheet league={record.state} back={`/league/${id}`} own /> : <Navigate to="/" replace />;
 }
 
+/** What decides the places. */
+export const orders = () => [{ id: 'final', label: t('The final') }, { id: 'table', label: t('The table of the season') }];
 function Sheet({ league, back, own = false }) {
+  const [by, setBy] = useState(league.order || 'final');
+  const both = Boolean(champion(league));
   const { toast } = useToast();
   const [most, setMost] = useState(8);
   const [photos, setPhotos] = useState(() => (own ? photosOf(league.lid) : {}));
   const [url, setUrl] = useState('');
   const canvas = useRef(null);
-  const people = useMemo(() => bestOf(league, most), [league, most]);
+  const people = useMemo(() => bestOf(own ? publicView(league) : league, most, by), [league, most, by, own]);
   useEffect(() => {
     if (!people.length) return undefined;
     let here = true;
     const n = crowd(league);
     const words = {
       title: league.name, span: [league.format && formatName(league.format), spanText(league)].filter(Boolean).join(' · ') || day(league.made),
-      champion: champion(league) ? t('Champion of the league') : t('First in the table'), pointsLabel: t('Points'), points: pointsText, record: wld,
+      champion: both && by === 'final' ? t('Champion of the league') : t('First in the table'), pointsLabel: t('Points'), points: pointsText, record: wld,
       stats: (p) => [[t('Record'), wld(p)], [t('Won'), percent(p.mw)], [t('Events'), String(p.events)], ...(p.open && p.streak > 1 ? [[t('Streak'), String(p.streak)]] : p.firsts ? [[t('1st'), String(p.firsts)]] : [])],
       crowd: [[t('Events'), n.events], [t('Players'), n.players], [t('Matches'), n.matches]], made: `Ouphe Tournaments · ${day(Date.now())}`,
     };
     drawPoster(people, photos, words, league.host).then((c) => { if (!here) return; canvas.current = c; setUrl(c.toDataURL('image/jpeg', 0.85)); }, (e) => { console.error(e); toast({ title: t('That did not work. Look again.') }); });
     return () => { here = false; };
-  }, [people, photos, league, toast]);
+  }, [people, photos, league, toast, both, by]);
   const take = (player) => async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -70,7 +74,7 @@ function Sheet({ league, back, own = false }) {
     <Page title={t('Poster of the best')} line={league.name} back={back} move="star" action={people.length > 0 && <><Second disabled={!url} aria-label={t('Send it')} onClick={send}><Share2 size={19} /></Second><Big disabled={!url} onClick={print}><Printer size={20} /> {t('Print')}</Big></>}>
       {!people.length ? <Note className="pt-6 text-center">{t('The table fills up when the first event is over.')}</Note> : (
         <>
-          <div className="mb-3"><Choices label={t('How many')} value={most} onChange={setMost} options={[4, 8].map((n) => ({ id: n, label: t('Top {0}', n) }))} /></div>
+          <div className="mb-3"><Choices label={t('How many')} value={most} onChange={setMost} options={[4, 8].map((n) => ({ id: n, label: t('Top {0}', n) }))} />{both && <div className="mt-2"><Choices label={t('Order on the poster')} value={by} onChange={setBy} options={orders()} /></div>}</div>
           {url ? <img data-poster src={url} alt={t('Poster of the best')} className="w-full max-w-md mx-auto rounded-xl" /> : <LoadingOuphe />}
           {own && <Heading>{t('Photos')}</Heading>}
           {own && <Note className="mb-2">{t('Ask before you photograph somebody. The photos stay on this phone and are only used on the poster.')}</Note>}

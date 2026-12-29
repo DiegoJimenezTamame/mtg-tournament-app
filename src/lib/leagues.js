@@ -2,20 +2,22 @@
 // and the decklists of whoever agrees. Nobody has to press anything.
 import { call, newKey } from '~/lib/api';
 import { newId } from '~/lib/engine';
-import { addDates, agrees, isOver, keepList, listOf, makeLeague, moveDate, nextPeriod, setLeague, takeIn } from '~/lib/league';
+import { addDates, agrees, gateOf, isOver, keepList, listOf, makeLeague, maySee, moveDate, nextPeriod, rulesOf, setLeague, takeIn, withRules } from '~/lib/league';
 import { allLeagues, allPlays, allRuns, createTournament, followLeague, getRecord, markPlay, onStore, playOf, sync, update } from '~/lib/store';
 
 const DAY = 864e5;
 export const leagueOf = (lid) => allLeagues().find((r) => r.state.lid === lid);
 export const newLeague = (settings, dates = []) => createTournament(addDates(makeLeague(settings, newKey().slice(0, 16), Date.now()), dates, () => newId() + newId(), Date.now()));
 /** What a tournament has to know about its league. */
-export const tagOf = (r) => ({ lid: r.state.lid, name: r.state.name, code: r.code || null, private: Boolean(r.state.private) });
+export const tagOf = (r) => ({ lid: r.state.lid, name: r.state.name, code: r.code || null, private: Boolean(r.state.private), ...(r.state.show && { show: r.state.show }) });
+/** The names of the decks also stand on the page of the event itself. hide: the server leaves them out there. */
+const tagFor = (r, { when, made }) => ({ ...tagOf(r), ...(r.state.show && !(rulesOf(r.state).decks.names && maySee(r.state, 'decks', 'all', Date.now(), { at: when || made || 0 })) && { hide: true }) });
 export const newEid = () => newId() + newId();
 /** The next season: the same people and rules, new dates, and everybody is asked again. */
 export function nextSeason(r, name) {
-  const { format, best, finalists, points, period, players, host, private: closed } = r.state;
+  const { format, best, finalists, points, period, players, host, order = 'final' } = r.state;
   update(r.id, (s) => setLeague(s, { status: 'league-end' }));
-  const id = newLeague({ name, host, format, best, finalists, points, period, private: closed, ...nextPeriod(r.state), before: r.code });
+  const id = newLeague({ name, host, format, best, finalists, points, period, order, ...withRules(rulesOf(r.state)), ...nextPeriod(r.state), before: r.code });
   update(id, (s) => ({ ...s, known: players.map((p) => p.name).sort((a, b) => a.localeCompare(b)) }));
   return id;
 }
@@ -29,7 +31,7 @@ function gather() {
     if (league.lost) continue;
     const runs = allRuns().filter((r) => r.state.league?.lid === league.state.lid && r.state.eid);
     for (const r of runs) {
-      const tag = tagOf(getRecord(league.id));
+      const tag = tagFor(getRecord(league.id), r.state);
       if (JSON.stringify(r.state.league) !== JSON.stringify(tag)) update(r.id, (s) => ({ ...s, league: tag, edit: (s.edit || 0) + 1 }));
       const now = getRecord(r.id);
       const before = getRecord(league.id).state;
@@ -42,6 +44,8 @@ function gather() {
       if (now.state.status === 'done' && now.code) lists(league.id, now);
     }
     const { state } = getRecord(league.id);
+    const gate = gateOf(state, Date.now());
+    if (gate !== (state.gate || '')) update(league.id, (s) => ({ ...s, gate }));   // something may be seen from today on
     // The server forgets what nobody touches for 120 days. A league should outlive a break.
     if (!isOver(state) && Date.now() - (state.touched || 0) > 20 * DAY) update(league.id, (s) => ({ ...s, touched: Date.now() }));
   }

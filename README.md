@@ -313,6 +313,7 @@ Four looks and three fonts in any combination. English by default, and also Span
 
 - The server holds only the name, deck, decklist and results that people write for a tournament.
 - The statistics of a league only use the decks, cards and records of players who agreed. The organizer's phone gets the answers, nobody else. Photos for the poster never leave the organizer's phone.
+- **Who sees what** is the organizer's choice for each league: player statistics, decks, decklists, card statistics and the poster, each for everybody, the players of the league or only organizers, right away or later, with or without names. What somebody may not see never reaches his phone. Once a player agreed, the rules can only become stricter.
 - An account keeps your name, the picture you chose, your email address, a scrambled password, which tournaments are yours and what you played, without the names of the others. Deleting it, here or in Ouphe Collector, removes everything in both apps.
 - Your location never reaches that server. Only OpenStreetMap (for the postcode) and Wizards' locator are asked about the area, and the place you choose stays on your phone.
 - Players never see who has paid, and see the names of the others' decks only at the end, and never their decklists.

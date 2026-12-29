@@ -4,7 +4,8 @@ import { feedback, onPhone } from '@/lib/device';
 import { getSettings } from '@/lib/settings';
 import { call } from '~/lib/api';
 import { timeLeft } from '~/lib/engine';
-import { useEvery } from '~/lib/store';
+import { unfold } from '~/lib/league';
+import { allPlays, followOf, useEvery } from '~/lib/store';
 
 const seen = new Map();
 const EMPTY = { version: 0, mark: 0, state: null };
@@ -29,20 +30,24 @@ function keep(code, next) {
   listeners.forEach((f) => f());
   if (fresh) hearers.forEach((f) => f(code, next));
 }
+/** The league of a code opens a little further for somebody who plays in one of its events. */
+const passFor = (code) => { const lid = seen.get(code)?.state?.lid || followOf(code)?.lid; return (lid && allPlays().filter((p) => p.player && p.league === lid).sort((a, b) => (b.at || 0) - (a.at || 0))[0]?.token) || null; };
 /** Asks for news. mine: only about this player's match, as long as nothing big happens. every: not again within these ms. */
 export async function look(code, mine = null, every = 0) {
   if (Date.now() - (looked.get(code) || 0) < every) return;
   looked.set(code, Date.now());
   const me = turnOf(code);
-  const had = seen.get(code) || EMPTY;
+  const pass = passFor(code);
+  const old = seen.get(code) || EMPTY;
+  const had = (old.pass || null) === pass ? old : { ...old, version: 0 };
   try {
-    const news = await call('tour_get', { p_code: code, p_version: had.version, p_mark: had.mark, p_mine: had.state ? mine : null });
+    const news = await call('tour_get', { p_code: code, p_version: had.version, p_mark: had.mark, p_mine: had.state ? mine : null, ...(pass && { p_key: pass }) });
     if (me !== turnOf(code)) return;   // something was reported while asking: this is old
-    const old = seen.get(code) || EMPTY;
+    const last = seen.get(code) || EMPTY;
     if (news.gone) keep(code, { ...EMPTY, gone: true });
-    else if (news.state) keep(code, { version: news.version, mark: news.mark, state: news.state });
-    else if (news.match) keep(code, { ...old, offline: false, state: withMatch(old.state, news.match) });
-    else if (old.offline) keep(code, { ...old, offline: false });
+    else if (news.state) { keep(code, { version: news.version, mark: news.mark, state: unfold(news.state), pass }); if (passFor(code) !== pass) look(code, mine); }
+    else if (news.match) keep(code, { ...last, offline: false, state: withMatch(last.state, news.match) });
+    else if (last.offline) keep(code, { ...last, offline: false });
   } catch (e) {
     if (!e.offline) console.error(e);
     keep(code, { ...(seen.get(code) || EMPTY), offline: true });

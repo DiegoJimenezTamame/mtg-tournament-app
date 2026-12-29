@@ -4,6 +4,7 @@ import BottomSheet, { Plain } from '@/components/mtg/BottomSheet';
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
 import { Row } from '~/components/Page';
+import { rulesText } from '~/components/WhoSees';
 import { answerLeague, askAnswer, canAnswer, myAnswer, onAnswer, tellAnswer } from '~/lib/leagues';
 
 export const useAnswer = (lid) => useSyncExternalStore(onAnswer, () => (lid ? myAnswer(lid) : null));
@@ -19,7 +20,7 @@ export function ConsentSheet({ league, value = null, onAnswer: say, onClose }) {
   const points = [
     [t('What is used'), t('Your name in this league, your results, your decks and the cards in your decklists.')],
     [t('What for'), t('Best players, best decks and decklists, best cards, and records of the league.')],
-    [t('Who sees it'), league.private ? t('Only the organizers. They keep the statistics of this league private.') : t('Everybody who opens the league, also your decklists once an event is over.')],
+    [t('Who sees it'), rulesText(league)],
     [t('If you say no'), t('You play like everybody else. The table still shows your name, results and points, but nothing else of you is used.')],
     [t('Changing your mind'), t('At any time, on the page of the league. Then your data leaves the statistics.')],
   ];
@@ -28,7 +29,7 @@ export function ConsentSheet({ league, value = null, onAnswer: say, onClose }) {
       <p className="text-sm text-muted-foreground">{league.name}</p>
       <p className="mt-1 text-lg font-bold leading-snug">{t('May the league use your data for statistics?')}</p>
       <p className="mt-1 text-sm text-muted-foreground">{t('It is voluntary. You take part in the league either way.')}</p>
-      <dl className="mt-4 grid gap-3">{points.map(([k, v]) => <div key={k}><dt className="text-sm font-bold">{k}</dt><dd className="text-sm text-muted-foreground">{v}</dd></div>)}</dl>
+      <dl className="mt-4 grid gap-3">{points.map(([k, v]) => <div key={k}><dt className="text-sm font-bold">{k}</dt><dd className="text-sm text-muted-foreground">{Array.isArray(v) ? v.map((line) => <span key={line} className="block">{line}</span>) : v}</dd></div>)}</dl>
       <p className="mt-4 text-sm">{t('Under 16? Ask your parents first.')}</p>
       {value != null && <p className="mt-3 text-sm font-medium">{value ? t('Now: you agree.') : t('Now: you don\'t take part in the statistics.')}</p>}
     </BottomSheet>

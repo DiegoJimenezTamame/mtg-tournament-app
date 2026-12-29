@@ -37,6 +37,29 @@ const back = l.answer(w, gone, true, 'org', 300); assert.equal(back, w, 'the org
 const joined = l.mergeLeague(s, w); clean(joined, new Set([...no, gone])); clean(l.mergeLeague(w, s), new Set([...no, gone])); assert.equal(joined.events.length, 5);
 // Private: players get nothing, the organizer everything
 const closed = l.setLeague(s, { private: true }); const out = l.pack(closed); const { hidden, ...seen } = out; clean(seen, new Set(s.players.map((p) => p.id))); assert.ok(!JSON.stringify(seen).includes('Deck ') && !JSON.stringify(seen).includes('Goblin')); assert.deepEqual(l.unpack(JSON.parse(JSON.stringify(out))), JSON.parse(JSON.stringify(closed))); assert.deepEqual(l.table(seen).map((r) => r.points), rows.map((r) => r.points));
+// Who sees what: nothing leaves the phone that a group may not see
+{
+  const all = l.same('all'); const T0 = 5000 + 7 * 864e5 + 1; const wire = (x, now) => JSON.parse(JSON.stringify(l.pack(x, now)));
+  const pub = (x, now = 1e12) => { const { hidden: h, ...rest } = wire(x, now); return rest; }; const within = (x, now = 1e12) => { const w = wire(x, now); const { hidden: h, ...rest } = w; return h?.inner ? l.unfold({ ...rest, inner: h.inner }) : rest; };
+  const put = (more) => l.setLeague(s, l.withRules({ ...all, ...more })); const text = (x) => JSON.stringify(x);
+  const open = put({}); assert.equal(l.pack(open), open, 'all open: as it always was'); assert.equal(open.private, false);
+  // only organizers see decklists: no list anywhere, the cards still count
+  const noLists = put({ lists: { who: 'org', when: 'now', names: true } }); assert.equal(noLists.private, true); let v = pub(noLists); assert.ok(!v.players.some((p) => p.lists)); assert.equal(v.sums.lists, undefined); assert.ok(v.sums.cards.played.length && v.sums.decks.length); assert.ok(!text(v).includes('Smash to Smithereens')); assert.deepEqual(v.sums.cards.played, JSON.parse(text(l.numbers(s).played)));
+  assert.deepEqual(l.unpack(wire(noLists, 1e12)), JSON.parse(text(noLists)), 'the organizer keeps everything'); assert.deepEqual(l.table(v).map((r) => r.points), rows.map((r) => r.points), 'the table is the same for all');
+  // for the players only
+  const club = put(l.same('in')); v = pub(club); assert.ok(!text(v).includes('Deck ') && !text(v).includes('Goblin') && !text(v).includes('"seq":"w')); assert.deepEqual(v.sums, {}); clean(v, new Set(s.players.map((p) => p.id)));
+  const w = within(club); assert.ok(w.within); assert.equal(l.numbers(w).agreed, 8); assert.deepEqual(l.numbers(w).decks.length, l.numbers(s).decks.length); assert.deepEqual(l.numbers(w).lists.map((r) => r.list), JSON.parse(text(l.numbers(s).lists.map((r) => r.list)))); clean(w, no);
+  // without names: the decks and lists are there, but not whose they are
+  const masked = put({ decks: { who: 'all', when: 'now', names: false }, lists: { who: 'all', when: 'now', names: false } }); v = pub(masked); assert.ok(v.sums.lists.length && v.sums.lists.every((r) => !r.name && !r.p && !r.place && !r.event.id && !r.event.name)); assert.ok(v.events.every((e) => e.rows.every((r) => !r.deck))); assert.ok(!v.players.some((p) => p.lists)); assert.ok(!text(v.sums.decks).includes('Player'));
+  // with time: a week after each event, or at the end
+  const late = put({ lists: { who: 'all', when: 'week', names: true }, cards: { who: 'all', when: 'end', names: true } }); assert.ok(!pub(late, 6000).players.some((p) => p.lists)); const some = pub(late, 1000 + 7 * 864e5); assert.deepEqual([...new Set(some.players.flatMap((p) => Object.keys(p.lists || {})))], ['e0'], 'the first evening is open, the others not yet'); assert.ok(some.players.every((p) => Object.values(p.lists || {}).every((x) => typeof x === 'object')), 'no hint to a closed list'); assert.ok(pub(late, T0).players.some((p) => Object.keys(p.lists || {}).length > 1));
+  assert.equal(pub(late, T0).sums.cards, undefined); assert.ok(pub({ ...late, status: 'league-end' }, 6000).sums.cards.played.length); assert.notEqual(l.gateOf(late, 6000), l.gateOf(late, T0)); assert.equal(l.gateOf(open, 6000), '');
+  // once somebody agreed, only stricter
+  const x = { who: 'in', when: 'week', names: false }; assert.ok(l.stricter(all.lists, x) && l.stricter(x, x) && !l.stricter(x, all.lists) && !l.stricter(x, { ...x, names: true }) && !l.stricter(x, { ...x, when: 'now' }) && l.stricter(x, { ...x, who: 'org' }) && l.stricter(x, l.same('org').lists) && !l.stricter(l.same('org').lists, x));
+  // from before there was a choice
+  assert.equal(l.isOpen(l.rulesOf({})), true); assert.equal(l.rulesOf({ private: true }).lists.who, 'org'); assert.equal(l.rulesOf({ private: true }).poster.who, 'all');
+  assert.ok(l.publicView(club).events.every((e) => e.rows.every((r) => !r.deck))); console.log(`who sees what good; open ${text(open).length >> 10} kB, players only ${text(wire(club, 1e12)).length >> 10} kB`);
+}
 // Two names, one person
 const two = l.joinPlayers(s, l.idOf('Player 9'), l.idOf('Player 8')); assert.equal(l.table(two).length, 11); assert.equal(l.joinPlayers(two, l.idOf('Player 8'), l.idOf('Player 9')), two); assert.equal(l.table(l.partPlayers(two, l.idOf('Player 9'))).length, 12);
 const renamed = l.renamePlayer(s, l.idOf('Player 5'), 'Eva', 400); assert.equal(l.takeIn(renamed, says(event(6, names), yes), 'C6', 401).players.length, 12);
@@ -61,4 +84,4 @@ assert.equal(l.mergeLeague(k, one).plan.find((p) => p.id === 'd3').off, true); a
 // Big: forty events with forty people fit on the server
 const many = Array.from({ length: 40 }, (_, i) => `Somebody ${i}`); let b = l.makeLeague({ name: 'Big' }, 'b', 1); for (let k = 0; k < 40; k += 1) b = l.takeIn(b, says(event(k, many), many), `B${k}`, k + 2);
 for (const ev of b.events) for (const r of ev.rows) b = l.keepList(b, r.p, ev.id, { cards: Array.from({ length: 30 }, (_, i) => [4, `Some Long Card Name ${i}-${ev.id}-${r.p}`, 'm']) });
-const size = JSON.stringify(b).length; assert.ok(size < 1300000, `${size}`); const t0 = Date.now(); l.numbers(b); l.table(b); console.log(`league good; 40 events with 40 people: ${Math.round(size / 1000)} kB, ${Date.now() - t0} ms`);
+const size = JSON.stringify(b).length; assert.ok(size < 1300000, `${size}`); for (const w of ['org', 'in']) { const z = JSON.stringify(l.pack({ ...b, ...l.withRules(l.same(w)) })).length; assert.ok(z < 1500000, `${w} ${z}`); console.log('restricted', w, Math.round(z / 1000), 'kB'); } const t0 = Date.now(); l.numbers(b); l.table(b); console.log(`league good; 40 events with 40 people: ${Math.round(size / 1000)} kB, ${Date.now() - t0} ms`);

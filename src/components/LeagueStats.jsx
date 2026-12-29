@@ -6,7 +6,8 @@ import { t } from '@/lib/i18n';
 import Face from '~/components/Face';
 import { Note } from '~/components/Page';
 import { groups, listText } from '~/lib/decks';
-import { drawn, facesOf, listOf, noDraws, numbers, playerOf, rate, table } from '~/lib/league';
+import { drawn, facesOf, isOpen, listOf, noDraws, numbers, playerOf, rate, rulesOf, table } from '~/lib/league';
+import { ruleText } from '~/components/WhoSees';
 import { useSend } from '~/lib/send';
 import { day, eventsText, formatName, pointsText, share, wld } from '~/lib/words';
 
@@ -54,7 +55,7 @@ export function PlayerSheet({ league, id, onClose, children }) {
       <div className="mb-3"><Face face={facesOf(league)(id)} name={p.name} className="w-20 h-20 text-3xl" /></div>
       {row && <p className="text-sm text-muted-foreground">{t('Place {0}', row.place)} · {pointsText(row.points)}{league.best > 0 && row.all !== row.points ? ` · ${t('{0} with all events', row.all)}` : ''}</p>}
       <div className="mt-3"><Tiles list={[[t('Record'), wld(p)], [t('Matches won'), share(rate(p))], [t('Events'), p.rows.length]]} /></div>
-      {!p.stats && <Note className="mt-3 flex items-center gap-2"><Lock size={15} className="flex-shrink-0" /> {t('This player doesn\'t take part in the statistics.')}</Note>}
+      {!p.stats && <Note className="mt-3 flex items-center gap-2"><Lock size={15} className="flex-shrink-0" /> {league.sums == null ? t('This player doesn\'t take part in the statistics.') : t('Only place, points and record')}</Note>}
       <Heading>{t('Results')}</Heading>
       {p.rows.map((r) => {
         const had = listOf(league, id, r.event.id);
@@ -78,8 +79,15 @@ export function PlayerSheet({ league, id, onClose, children }) {
 
 /** Best players, decks, decklists, cards and records. Only of people who agree. */
 export default function LeagueStats({ league, onPlayer }) {
-  const n = useMemo(() => numbers(league), [league]);
-  const [what, setWhat] = useState('players');
+  const n = useMemo(() => { const all = numbers(league); const { sums } = league; return sums ? { ...all, best: [], records: {}, enough: 1, decks: [], lists: [], played: [], strong: [], often: 0, listCount: 0, ...sums.players, ...(sums.decks && { decks: sums.decks }), ...(sums.lists && { lists: sums.lists }), ...sums.cards } : all; }, [league]);
+  const rules = rulesOf(league);
+  const mine = !league.sums;   // the organizer, or everything is open
+  const there = { players: 'players', decks: 'decks', lists: 'lists', cards: 'cards', records: 'players' };
+  const reach = (id) => mine || rules[there[id]].who === 'all' || (league.within && rules[there[id]].who === 'in');
+  const parts = [['players', t('Players')], ['decks', t('Decks')], ['lists', t('Decklists')], ['cards', t('Cards')], ['records', t('Records')]].filter(([id]) => reach(id));
+  const [picked, setWhat] = useState('players');
+  const what = parts.some(([id]) => id === picked) ? picked : parts[0]?.[0];
+  const waits = !mine && !league.sums[there[what]];
   const [cards, setCards] = useState('strong');
   const [list, setList] = useState(null);
   if (!n.events) return <Note className="pt-6 text-center">{t('The first statistics come after the first event.')}</Note>;
@@ -89,21 +97,22 @@ export default function LeagueStats({ league, onPlayer }) {
   return (
     <>
       <Tiles cols={4} list={[[t('Events'), n.events], [t('Players'), n.players], [t('Matches'), n.matches], [t('Per event'), Math.round(n.crowd * 10) / 10]]} />
-      <Note className="mt-2 mb-4">{league.private && <Lock size={13} className="inline mr-1 -mt-0.5" />}{t('Statistics from {0} of {1} players, the ones who agreed.', n.agreed, n.players)}{league.private && ` ${t('Only organizers see this page.')}`}</Note>
-      <Choices label={t('Statistics')} value={what} onChange={setWhat} options={[['players', t('Players')], ['decks', t('Decks')], ['lists', t('Decklists')], ['cards', t('Cards')], ['records', t('Records')]].map(([id, label]) => ({ id, label }))} />
-      <div className="mt-3" data-stats={what}>
+      <Note className="mt-2 mb-4">{mine ? t('Statistics from {0} of {1} players, the ones who agreed.', n.agreed, n.players) : t('Statistics of the players who agreed.')}</Note>
+      <Choices label={t('Statistics')} value={what} onChange={setWhat} options={parts.map(([id, label]) => ({ id, label }))} />
+      {!isOpen(rules) && <Note className="mt-3 flex items-center gap-2"><Lock size={13} className="flex-shrink-0" /> {ruleText(there[what], rules[there[what]])}</Note>}
+      {waits ? <Note className="py-6 text-center">{rules[there[what]].when === 'week' ? t('It opens a week after an event.') : t('It opens when the league ends.')}</Note> : <div className="mt-3" data-stats={what}>
         {what === 'players' && (n.best.length ? <><Table label={t('Best players')} first={t('Best players')} rows={n.best} onRow={(p) => onPlayer(p.id)} name={(p, i) => <Placed place={i + 1} name={p.name} face={facesOf(league)(p.id)} />} columns={[[t('Matches won'), (p) => <b className="text-base">{share(rate(p))}</b>], [t('Record'), wld], [t('Without draws'), (p) => share(noDraws(p))], [t('Draws'), (p) => share(drawn(p))], [t('Events'), (p) => p.n], [t('1st'), (p) => p.firsts], [t('Streak'), (p) => p.streak]]} /><Note className="mt-3">{t('From {0} and 3 matches on. A draw counts as a third of a win.', eventsText(n.enough))}</Note></> : nobody)}
         {what === 'decks' && (n.decks.length ? <Table label={t('Decks')} first={t('Deck')} rows={n.decks} name={(d) => <Short name={d.key} />} columns={[[t('Played'), (d) => d.n], [t('Players'), (d) => d.people], [t('Record'), wld], [t('Won'), (d) => <b>{share(rate(d))}</b>], [t('1st'), (d) => d.firsts]]} /> : nobody)}
         {what === 'lists' && (n.lists.length ? n.lists.map((r, i) => (
-          <button key={r.event.id + r.p} data-list onClick={() => setList({ title: r.deck || r.list.name || t('Decklist'), line: `${r.name} · ${r.event.name} · ${wld(r)}`, list: r.list })} className="w-full min-h-[58px] py-2 flex items-center gap-3 text-left border-b border-border/60 last:border-b-0">
-            <b className="w-7 text-center text-base flex-shrink-0">{i + 1}</b><Face face={facesOf(league)(r.p)} name={r.name} className="w-8 h-8 text-sm" />
+          <button key={r.p ? r.event.id + r.p : i} data-list onClick={() => setList({ title: r.deck || r.list.name || t('Decklist'), line: [r.name, r.event.name, wld(r)].filter(Boolean).join(' · '), list: r.list })} className="w-full min-h-[58px] py-2 flex items-center gap-3 text-left border-b border-border/60 last:border-b-0">
+            <b className="w-7 text-center text-base flex-shrink-0">{i + 1}</b>{r.name && <Face face={facesOf(league)(r.p)} name={r.name} className="w-8 h-8 text-sm" />}
             <span className="flex-1 min-w-0"><span className="block text-[15px] font-medium truncate">{r.deck || r.list.name || t('Decklist')}</span><span className="block text-xs text-muted-foreground truncate">{[r.name, r.event.name, r.event.format && formatName(r.event.format)].filter(Boolean).join(' · ')}</span></span>
-            <span className="text-right text-sm tabular-nums"><b className="block">{wld(r)}</b><span className="text-xs text-muted-foreground">{t('Place {0}', r.place)}</span></span><ChevronRight size={16} className="text-muted-foreground flex-shrink-0" />
+            <span className="text-right text-sm tabular-nums"><b className="block">{wld(r)}</b>{r.place && <span className="text-xs text-muted-foreground">{t('Place {0}', r.place)}</span>}</span><ChevronRight size={16} className="text-muted-foreground flex-shrink-0" />
           </button>
         )) : <Note className="py-6 text-center">{t('No decklists yet. Switch on "Decklist required" in an event to collect them.')}</Note>)}
         {what === 'cards' && (n.played.length ? <><div className="mb-1"><Choices label={t('Order')} value={cards} onChange={setCards} options={[{ id: 'strong', label: t('Best results') }, { id: 'played', label: t('Most played') }]} /></div>{shown.length ? <Table label={t('Cards')} first={t('Card')} rows={shown} name={(c) => <Short name={c.key} />} columns={[[t('Won'), (c) => <b>{share(rate(c))}</b>], [t('Record'), wld], [t('Decklists'), (c) => c.n], [t('Per list'), (c) => Math.round((c.copies / c.n) * 10) / 10]]} /> : nobody}<Note className="mt-3">{t('From {0} decklists, without sideboards and basic lands.', n.listCount)}{cards === 'strong' && ` ${t('Cards in at least {0} of them.', n.often)}`}</Note></> : <Note className="py-6 text-center">{t('No decklists yet. Switch on "Decklist required" in an event to collect them.')}</Note>)}
         {what === 'records' && (records.length ? <div className="grid gap-2">{records.map(([title, r]) => <div key={title} data-record className="p-4 rounded-xl bg-secondary flex items-center gap-4"><b className="title !text-[1.6rem] w-10 text-center tabular-nums">{r.n}</b><span className="min-w-0"><span className="block text-xs text-muted-foreground">{title}</span><span className="block text-[15px] font-medium">{r.who.length > 3 ? t('{0} and {1} more', r.who.slice(0, 2).join(', '), r.who.length - 2) : r.who.join(', ')}</span></span></div>)}</div> : nobody)}
-      </div>
+      </div>}
       {list && <ListSheet {...list} onClose={() => setList(null)} />}
     </>
   );

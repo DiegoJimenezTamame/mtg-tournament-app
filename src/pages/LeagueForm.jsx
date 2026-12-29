@@ -5,7 +5,8 @@ import Stepper, { Choices } from '@/components/play/Stepper';
 import { t } from '@/lib/i18n';
 import HostToggle, { hostNow } from '~/components/HostToggle';
 import { plannedDates, Rhythm, usualRhythm } from '~/components/LeagueCalendar';
-import Page, { Big, Field, field, Note, Toggle } from '~/components/Page';
+import Page, { Big, Field, field, Note } from '~/components/Page';
+import WhoSees from '~/components/WhoSees';
 import { periodFor, PERIODS, POINTS } from '~/lib/league';
 import { newLeague } from '~/lib/leagues';
 import { FORMATS, formatName, periodName, spanText } from '~/lib/words';
@@ -15,8 +16,8 @@ const two = (n) => String(n).padStart(2, '0');
 const toField = (at) => { const d = new Date(at); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 const fromField = (text, end) => { const [y, m, d] = text.split('-').map(Number); return y > 2000 ? new Date(y, m - 1, d + (end ? 1 : 0)).getTime() - (end ? 1 : 0) : null; };
 
-/** The rules of a league, for a new one and to change them. locked: somebody agreed while the statistics were private. */
-export function LeagueRules({ value, set, locked = false }) {
+/** The rules of a league. fresh: a new one, with who sees what; later that has its own page. */
+export function LeagueRules({ value, set, fresh = false }) {
   const setPeriod = (period) => set({ period, ...(period === 'custom' ? { from: value.from || periodFor('quarter', Date.now()).from, to: value.to || periodFor('quarter', Date.now()).to } : periodFor(period, Date.now())) });
   const step = (key, label, hint) => <Stepper key={key} label={label} hint={hint} value={value.points[key]} onChange={(by) => set({ points: { ...value.points, [key]: Math.min(50, Math.max(0, value.points[key] + by)) } })} />;
   return (
@@ -42,9 +43,7 @@ export function LeagueRules({ value, set, locked = false }) {
       <Heading>{t('Final')}</Heading>
       <Choices label={t('Final')} value={value.finalists} onChange={(finalists) => set({ finalists })} options={[0, 2, 4, 8, 16].map((n) => ({ id: n, label: n ? t('Top {0}', n) : t('None') }))} />
       <HostToggle value={value.host} set={(host) => set({ host })} />
-      <Heading>{t('Statistics')}</Heading>
-      <Toggle label={t('Keep the statistics private')} hint={locked ? t('Players agreed to private statistics, so this can\'t be opened up any more.') : t('Only organizers see best players, decks and cards. Everybody still sees the table.')} checked={Boolean(value.private)} onChange={(on) => { if (on || !locked) set({ private: on }); }} />
-      <Note className="mt-2">{t('Players are asked when they join. Only the data of those who agree is used.')}</Note>
+      {fresh && <><Heading>{t('Who sees what')}</Heading><WhoSees value={value} set={set} /></>}
     </>
   );
 }
@@ -63,7 +62,7 @@ export default function LeagueForm() {
       <Field label={t('Name')} value={name} onChange={(e) => setName(e.target.value)} placeholder={usual} maxLength={60} />
       <Heading>{t('Dates')}</Heading>
       <Rhythm value={rhythm} set={(c) => setRhythm((old) => ({ ...old, ...c }))} until={value.to} />
-      <LeagueRules value={value} set={set} />
+      <LeagueRules value={value} set={set} fresh />
     </Page>
   );
 }

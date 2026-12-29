@@ -16,18 +16,18 @@ const GREY = '#6E6577';
 const SILVER = '#8C95A0';
 const BRONZE = '#A5673A';
 
-/** Who is on it, best first: the final decides if there was one, then the table. */
-export function bestOf(league, most = 8) {
+/** Who is on it, best first. by: the final decides if there was one, then the table; or only the table of the season. */
+export function bestOf(league, most = 8, by = 'final') {
   if (!isLeague(league)) return [];
   const rows = table(league);
-  const final = league.events.filter((e) => e.final && e.done).pop();
+  const final = by === 'final' && league.events.filter((e) => e.final && e.done).pop();
   const order = final ? [...final.rows].sort((a, b) => a.place - b.place).map((r) => real(league, r.p)) : [];
   const ids = [...new Set([...order, ...rows.map((r) => r.id)])].slice(0, most);
   return ids.map((id, i) => {
     const row = rows.find((r) => r.id === id);
     const p = playerOf(league, id);
-    // The poster hangs where everybody sees it: more than the table only of people who agreed to public statistics.
-    const open = !league.private && league.players.some((x) => real(league, x.id) === id && agrees(x));
+    // The poster hangs where everybody sees it: more than the table only of people who agreed, and only what everybody may see (publicView).
+    const open = league.players.some((x) => real(league, x.id) === id && agrees(x));
     const deck = open ? p.decks[0]?.key || '' : '';
     return { id, face: facesOf(league)(id), place: i + 1, name: p.name, points: row?.points ?? 0, w: p.w, l: p.l, d: p.d, events: p.rows.length, open, deck, mw: rate(p), firsts: p.rows.filter((r) => r.place === 1).length, streak: open ? streak(p.rows) : 0 };
   });
