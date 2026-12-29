@@ -10,22 +10,33 @@ import { t } from '@/lib/i18n';
 import Face from '~/components/Face';
 import Page, { Big, Note, Second } from '~/components/Page';
 import { champion, isLeague } from '~/lib/league';
+import { useLive } from '~/lib/live';
 import { bestOf, crowd, drawPoster, photosOf, printPoster, readPhoto, savePhoto } from '~/lib/poster';
 import { useRecord } from '~/lib/store';
 import { day, formatName, pointsText, share as percent, spanText, wld } from '~/lib/words';
 
 const icon = 'relative w-11 h-11 rounded-xl bg-secondary grid place-items-center cursor-pointer';
+/** The same for whoever has the code of the league: with the pictures from their profiles. */
+export function SharedPoster() {
+  const code = useParams().code.toUpperCase();
+  const { state, gone } = useLive(code, { ms: 60000 });
+  if (gone || (state && !isLeague(state))) return <Navigate to={`/l/${code}`} replace />;
+  return state ? <Sheet league={state} back={`/l/${code}`} /> : <Page title={t('Poster of the best')} back={`/l/${code}`}><LoadingOuphe /></Page>;
+}
 /** The best of a league on a page to print, with photos of them. */
 export default function Poster() {
   const { id } = useParams();
-  const { toast } = useToast();
   const record = useRecord(id);
-  const league = isLeague(record?.state) ? record.state : null;
+  return isLeague(record?.state) ? <Sheet league={record.state} back={`/league/${id}`} own /> : <Navigate to="/" replace />;
+}
+
+function Sheet({ league, back, own = false }) {
+  const { toast } = useToast();
   const [most, setMost] = useState(8);
-  const [photos, setPhotos] = useState(() => (league ? photosOf(league.lid) : {}));
+  const [photos, setPhotos] = useState(() => (own ? photosOf(league.lid) : {}));
   const [url, setUrl] = useState('');
   const canvas = useRef(null);
-  const people = useMemo(() => (league ? bestOf(league, most) : []), [league, most]);
+  const people = useMemo(() => bestOf(league, most), [league, most]);
   useEffect(() => {
     if (!people.length) return undefined;
     let here = true;
@@ -39,7 +50,6 @@ export default function Poster() {
     drawPoster(people, photos, words, league.host).then((c) => { if (!here) return; canvas.current = c; setUrl(c.toDataURL('image/jpeg', 0.85)); }, (e) => { console.error(e); toast({ title: t('That did not work. Look again.') }); });
     return () => { here = false; };
   }, [people, photos, league, toast]);
-  if (!league) return <Navigate to="/" replace />;
   const take = (player) => async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -57,14 +67,14 @@ export default function Poster() {
     } catch (e) { if (e.name !== 'AbortError') toast({ title: t('Could not share it') }); }
   };
   return (
-    <Page title={t('Poster of the best')} line={league.name} back={`/league/${id}`} move="star" action={people.length > 0 && <><Second disabled={!url} aria-label={t('Send it')} onClick={send}><Share2 size={19} /></Second><Big disabled={!url} onClick={print}><Printer size={20} /> {t('Print')}</Big></>}>
+    <Page title={t('Poster of the best')} line={league.name} back={back} move="star" action={people.length > 0 && <><Second disabled={!url} aria-label={t('Send it')} onClick={send}><Share2 size={19} /></Second><Big disabled={!url} onClick={print}><Printer size={20} /> {t('Print')}</Big></>}>
       {!people.length ? <Note className="pt-6 text-center">{t('The table fills up when the first event is over.')}</Note> : (
         <>
           <div className="mb-3"><Choices label={t('How many')} value={most} onChange={setMost} options={[4, 8].map((n) => ({ id: n, label: t('Top {0}', n) }))} /></div>
           {url ? <img data-poster src={url} alt={t('Poster of the best')} className="w-full max-w-md mx-auto rounded-xl" /> : <LoadingOuphe />}
-          <Heading>{t('Photos')}</Heading>
-          <Note className="mb-2">{t('Ask before you photograph somebody. The photos stay on this phone and are only used on the poster.')}</Note>
-          {people.map((p) => (
+          {own && <Heading>{t('Photos')}</Heading>}
+          {own && <Note className="mb-2">{t('Ask before you photograph somebody. The photos stay on this phone and are only used on the poster.')}</Note>}
+          {own && people.map((p) => (
             <div key={p.id} data-photo={p.name} className="flex items-center gap-3 min-h-[64px] py-2 border-b border-border/60 last:border-b-0">
               <b className="w-6 text-center text-base">{p.place}</b>
               <span className="w-12 h-12 rounded-full bg-secondary overflow-hidden grid place-items-center flex-shrink-0 text-lg font-bold">{photos[p.id] ? <img src={photos[p.id]} alt="" className="w-full h-full object-cover" /> : <Face face={p.face} name={p.name} className="w-12 h-12 text-lg" />}</span>

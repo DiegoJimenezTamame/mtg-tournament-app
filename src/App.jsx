@@ -19,7 +19,7 @@ import New from '~/pages/New';
 import Own from '~/pages/Own';
 import Play from '~/pages/Play';
 import Played from '~/pages/Played';
-import Poster from '~/pages/Poster';
+import Poster, { SharedPoster } from '~/pages/Poster';
 import Privacy from '~/pages/Privacy';
 import Profile from '~/pages/Profile';
 import Results from '~/pages/Results';
@@ -105,6 +105,7 @@ export default function App() {
           <Route path="/league/:id" element={<OwnLeague />} />
           <Route path="/league/:id/poster" element={<Poster />} />
           <Route path="/l/:code" element={<League />} />
+          <Route path="/l/:code/poster" element={<SharedPoster />} />
           <Route path="/new" element={<New />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/run/:id" element={<Run />} />

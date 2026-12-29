@@ -11,7 +11,7 @@ import LeagueCalendar from '~/components/LeagueCalendar';
 import LeagueStats, { ListSheet, Placed, PlayerSheet, Table } from '~/components/LeagueStats';
 import ShareSheet from '~/components/ShareSheet';
 import Page, { Big, Field, field, Note, Row, Second, Sure } from '~/components/Page';
-import { leagueLink, ownerLink } from '~/lib/api';
+import { isDemo, leagueLink, ownerLink } from '~/lib/api';
 import { agrees, answer, champion, dropEvent, ended, facesOf, isLeague, isOver, joinPlayers, listOf, nextPeriod, nextUp, partPlayers, plain, rate, real, renamePlayer, setLeague, table, worth } from '~/lib/league';
 import { newEid, nextSeason, refresh, tagOf } from '~/lib/leagues';
 import { useLive } from '~/lib/live';
@@ -215,7 +215,7 @@ export default function League() {
   const [params, setParams] = useSearchParams();
   const [player, setPlayer] = useState('');
   const follow = followOf(code);
-  useEffect(() => { if (league && isLeague(league)) followLeague(code, { name: league.name, lid: league.lid }); }, [code, league]);
+  useEffect(() => { if (league && isLeague(league) && !isDemo(code)) followLeague(code, { name: league.name, lid: league.lid }); }, [code, league]);
   if (gone) return <Page title={t('Nothing here')} move="search" action={<Big onClick={() => { unfollow(code); navigate('/', { replace: true }); }}>{t('Back to the start')}</Big>}><Note className="pt-6 text-center">{t('There is no league with this code any more.')}</Note></Page>;
   if (!league) return <Page title={follow?.name || code} offline={offline ? t('No connection. It tries again by itself.') : false}><LoadingOuphe /></Page>;
   if (!isLeague(league)) return <Navigate to={`/p/${code}`} replace />;
@@ -232,6 +232,7 @@ export default function League() {
       {tab === 'table' && next && <p data-next className="mb-4 text-sm flex items-center gap-2"><CalendarRange size={17} className="text-action flex-shrink-0" /> {t('Next: {0}', atText(next.at))}</p>}
       {tab === 'table' && row && <button onClick={() => setPlayer(me)} data-me className="w-full mb-4 p-4 rounded-2xl bg-secondary flex items-center gap-4 text-left"><b className="title !text-[1.7rem]">{row.place}</b><Face face={facesOf(league)(me)} name={row.name} className="w-11 h-11 text-lg" /><span className="flex-1"><span className="block text-[15px] font-medium">{row.name}</span><span className="block text-xs text-muted-foreground">{pointsText(row.points)} · {eventsText(row.events)} · {wld(row)}</span></span></button>}
       {tab === 'table' && <Ranks league={league} me={me} onPlayer={setPlayer} />}
+      {tab === 'table' && champion(league) && <Plain className="w-full !h-12 mt-5 inline-flex items-center justify-center gap-2" onClick={() => navigate(`/l/${code}/poster`)}><Printer size={17} /> {t('Poster of the best')}</Plain>}
       {tab === 'events' && <Events league={league} onPlayer={setPlayer} />}
       {tab === 'stats' && !league.private && <LeagueStats league={league} onPlayer={setPlayer} />}
       {tab === 'table' && <div className="mt-6">{mine && <ConsentRow code={mine.code} league={league} />}<Row Icon={Share2} title={t('Share the league')} onClick={() => setSharing(true)} /></div>}
