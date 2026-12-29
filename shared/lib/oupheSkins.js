@@ -44,12 +44,13 @@ export const OUPHE_SKINS = {
   sultai: { name: 'Sultai', colors: 'BGU', hair: '#554B62', arms: ['#3C9447', '#3C9447'] },
   mardu: { name: 'Mardu', colors: 'RWB', hair: '#F6E7B4', arms: ['#D32B23', '#D32B23'] },
   temur: { name: 'Temur', colors: 'GUR', hair: '#3C9447', arms: ['#2C7FD0', '#2C7FD0'] },
-  'without-green': { name: t('Without green'), colors: 'WUBR', hair: '#F6E7B4', arms: ['#2C7FD0', '#2C7FD0'] },
-  'without-white': { name: t('Without white'), colors: 'UBRG', hair: '#3C9447', arms: ['#554B62', '#554B62'] },
-  'without-blue': { name: t('Without blue'), colors: 'BRGW', hair: '#D32B23', arms: ['#F6E7B4', '#F6E7B4'] },
-  'without-black': { name: t('Without black'), colors: 'RGWU', hair: '#2C7FD0', arms: ['#F6E7B4', '#F6E7B4'] },
-  'without-red': { name: t('Without red'), colors: 'GWUB', hair: '#554B62', arms: ['#3C9447', '#3C9447'] },
-  'all-five-colors': { name: t('All five colors'), colors: 'WUBRG', hair: '#554B62', arms: ['#2C7FD0', '#D32B23'] },
+  // Four colors: named after the five Nephilim (Yore-Tiller, Glint-Eye, Dune-Brood, Ink-Treader, Witch-Maw). The keys stay: they are saved on phones and name the pictures.
+  'without-green': { name: 'Yore', colors: 'WUBR', hair: '#F6E7B4', arms: ['#2C7FD0', '#2C7FD0'] },
+  'without-white': { name: 'Glint', colors: 'UBRG', hair: '#3C9447', arms: ['#554B62', '#554B62'] },
+  'without-blue': { name: 'Dune', colors: 'BRGW', hair: '#D32B23', arms: ['#F6E7B4', '#F6E7B4'] },
+  'without-black': { name: 'Ink', colors: 'RGWU', hair: '#2C7FD0', arms: ['#F6E7B4', '#F6E7B4'] },
+  'without-red': { name: 'Witch', colors: 'GWUB', hair: '#554B62', arms: ['#3C9447', '#3C9447'] },
+  'all-five-colors': { name: 'WUBRG', colors: 'WUBRG', hair: '#554B62', arms: ['#2C7FD0', '#D32B23'] },
 };
 for (const [key, skin] of Object.entries(OUPHE_SKINS)) Object.assign(skin, { key, path: `${PICTURES}/skins/${key}` });
 

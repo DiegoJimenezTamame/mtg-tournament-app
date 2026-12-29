@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Loader2, LocateFixed, MapPin, Phone, RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ExternalLink, Loader2, LocateFixed, MapPin, Phone, RefreshCw } from 'lucide-react';
 import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
 import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import { Choices } from '@/components/play/Stepper';
@@ -10,6 +10,37 @@ import { Field, field, Note } from '~/components/Page';
 import { countries, costText, dayOf, DAYS, distanceText, eventLink, findZip, formatOf, homeCountry, inEurope, inMiles, keptNear, locatorLink, lookAround, mapLink, nearPlace, radii, setNearPlace, storeLink, timeOf, typeOf, UNITY, whereAmI, zipAt } from '~/lib/near';
 
 const Out = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer" className="w-full min-h-[48px] px-4 rounded-xl bg-secondary text-sm font-medium inline-flex items-center justify-center gap-2 text-center">{children}</a>;
+
+const plain = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const ALSO = { US: 'usa america estados unidos', GB: 'uk england scotland wales great britain', NL: 'holland', CZ: 'czech republic', TR: 'turkey turkiye', KR: 'korea', AE: 'uae emirates' };
+/** A country by typing or by scrolling: a tap opens the whole list, and what is typed makes it shorter. */
+function CountryPick({ value, onChange, list }) {
+  const [text, setText] = useState(null);   // null: closed
+  const chosen = useRef(null);
+  const known = useMemo(() => { const names = [...new Set(['en', navigator.language])].map((l) => { try { return new Intl.DisplayNames([l], { type: 'region' }); } catch { return null; } }).filter(Boolean); return list.map((c) => ({ ...c, words: plain([c.label, ...names.map((n) => n.of(c.id)), ALSO[c.id] || ''].join(' ')) })); }, [list]);
+  const open = text != null;
+  const typed = plain((text || '').trim());
+  const shown = known.filter((c) => c.words.includes(typed) || c.id.toLowerCase() === typed).sort((a, b) => (typed ? plain(b.label).startsWith(typed) - plain(a.label).startsWith(typed) : 0));
+  const label = list.find((c) => c.id === value)?.label || value;
+  useEffect(() => { if (open) { const box = chosen.current?.parentElement; if (box) box.scrollTop = chosen.current.offsetTop - box.offsetTop - 60; } }, [open]);
+  const pick = (id) => { onChange(id); setText(null); document.activeElement?.blur(); };
+  return (
+    <div onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setText(null); }}>
+      <label className="block"><span className="text-sm font-medium mb-1.5 block">{t('Country')}</span>
+        <span className="relative block">
+          <input role="combobox" aria-expanded={open} aria-controls="countries" autoComplete="off" autoCorrect="off" spellCheck={false} value={open ? text : label} placeholder={label} onFocus={() => setText('')} onClick={() => setText((x) => x ?? '')} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (shown[0]) pick(shown[0].id); } if (e.key === 'Escape' && open) { e.stopPropagation(); setText(null); } }} data-country={value} className={`${field} pr-11`} />
+          <ChevronDown size={18} className={`absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-field-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        </span>
+      </label>
+      {open && (
+        <div id="countries" role="listbox" aria-label={t('Country')} tabIndex={-1} className="mt-1.5 max-h-56 overflow-y-auto overscroll-contain rounded-xl bg-secondary">
+          {shown.map((c) => <button key={c.id} ref={c.id === value ? chosen : null} type="button" role="option" aria-selected={c.id === value} onClick={() => pick(c.id)} className={`w-full min-h-[46px] px-4 text-left text-[15px] border-b border-border/60 last:border-b-0 ${c.id === value ? 'font-bold text-action' : ''}`}>{c.label}</button>)}
+          {!shown.length && <p className="px-4 py-3 text-sm text-muted-foreground">{t('No country with that name.')}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** First the permission, then the postcode, then how far. */
 function PlaceSheet({ place, onDone, onClose }) {
@@ -59,7 +90,7 @@ function PlaceSheet({ place, onDone, onClose }) {
       <div className="grid gap-4 pt-1">
         {note && <p role="status" className="text-sm text-action">{note}</p>}
         <Field label={t('ZIP or postcode')} value={zip} onChange={(e) => setZip(e.target.value)} maxLength={12} autoComplete="postal-code" autoCapitalize="characters" />
-        <label className="block"><span className="text-sm font-medium mb-1.5 block">{t('Country')}</span><select value={country} onChange={(e) => setCountry(e.target.value)} className={field}>{list.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+        <CountryPick value={country} onChange={setCountry} list={list} />
         <div><span className="text-sm font-medium mb-1.5 block">{t('How far')}</span><Choices label={t('How far')} value={sizes.includes(radius) ? radius : 25} onChange={setRadius} options={sizes.map((n) => ({ id: n, label: `${n} ${inMiles(country) ? 'mi' : 'km'}` }))} /></div>
         <Plain disabled={busy} className="!h-11 inline-flex items-center justify-center gap-2" onClick={locate}><LocateFixed size={17} /> {t('Use my location')}</Plain>
       </div>
@@ -68,6 +99,7 @@ function PlaceSheet({ place, onDone, onClose }) {
 }
 
 function StoreSheet({ store, events, place, onEvent, onClose }) {
+  const [most, setMost] = useState(5);
   return (
     <BottomSheet title={store.name} tall onClose={onClose}>
       <p className="text-sm select-text">{store.address}</p>
@@ -79,7 +111,7 @@ function StoreSheet({ store, events, place, onEvent, onClose }) {
         <Out href={storeLink(store)}><ExternalLink size={16} /> Wizards</Out>
       </div>
       <Heading>{t('Events here')}</Heading>
-      {events.length ? events.slice(0, 40).map((e) => <EventRow key={e.id} e={e} withDay onClick={() => onEvent(e)} />) : <Note>{t('None in the next {0} days.', DAYS)}</Note>}
+      {events.length ? <div data-list-top>{events.slice(0, most).map((e) => <EventRow key={e.id} e={e} withDay onClick={() => onEvent(e)} />)}<MoreLess most={most} all={events.length} few={5} set={setMost} /></div> : <Note>{t('None in the next {0} days.', DAYS)}</Note>}
     </BottomSheet>
   );
 }
@@ -125,7 +157,15 @@ function Filters({ events, type, format, set }) {
   );
 }
 
-const PAGE = 60;
+const FEW = 8;     // so that what is below stays close
+const STEP = 20;
+/** Below a list that starts short: { most, all } and how it changes. */
+const MoreLess = ({ most, all, few = FEW, set }) => all > few && (
+  <div className="flex gap-2 mt-3">
+    {most < all && <Plain className="flex-1 !h-12" onClick={() => set(most + STEP)}>{t('Show more')} ({all - most})</Plain>}
+    {most > few && <Plain className="flex-1 !h-12" onClick={(e) => { const list = e.currentTarget.closest('[data-list-top]'); set(few); setTimeout(() => list?.scrollIntoView({ block: 'nearest' }), 0); }}>{t('Show less')}</Plain>}
+  </div>
+);
 /** Events or shops around the person's postcode. view: 'events' | 'stores' */
 export default function Near({ view }) {
   const [place, setPlace] = useState(nearPlace);
@@ -134,8 +174,8 @@ export default function Near({ view }) {
   const [failed, setFailed] = useState(false);
   const [changing, setChanging] = useState(false);
   const [{ type = '', format = '' }, setFilter] = useState(() => getSettings().nearFilter || {});
-  const set = (changes) => { const next = { type, format, ...changes }; setFilter(next); saveSettings({ nearFilter: next }); setMost(PAGE); };
-  const [most, setMost] = useState(PAGE);
+  const set = (changes) => { const next = { type, format, ...changes }; setFilter(next); saveSettings({ nearFilter: next }); setMost(FEW); };
+  const [most, setMost] = useState(FEW);
   const [event, setEvent] = useState(null);
   const [store, setStore] = useState(null);
   const load = useCallback((fresh) => {
@@ -167,7 +207,7 @@ export default function Near({ view }) {
   const shops = view === 'stores' ? (list || []).filter((s) => !filtered || hosts.has(s.id)) : [];
   let last = '';
   return (
-    <div data-near={view}>
+    <div data-near={view} data-list-top className="scroll-mt-2">
       <div className="flex items-center gap-1 -mr-3">
         <button onClick={() => setChanging(true)} className="flex-1 min-w-0 min-h-[48px] flex items-center gap-2 text-left text-sm"><MapPin size={17} className="text-action flex-shrink-0" /><span className="truncate"><b>{place.zip}{place.town && ` ${place.town}`}</b>, {place.radius} {inMiles(place.country) ? 'mi' : 'km'}</span></button>
         <button onClick={() => load(true)} disabled={busy} aria-label={t('Look again')} className="w-12 h-12 grid place-items-center text-muted-foreground"><RefreshCw size={18} className={busy ? 'animate-spin' : ''} /></button>
@@ -184,7 +224,7 @@ export default function Near({ view }) {
         <>
           {events.length > 0 && <Filters events={events} type={type} format={format} set={set} />}
           {shown.slice(0, most).map((e) => { const day = dayOf(e); const head = day !== last; last = day; return <React.Fragment key={e.id}>{head && <h3 className="group-name mt-5 mb-0.5 first-letter:uppercase">{day}</h3>}<EventRow e={e} store={stores.get(e.store)} onClick={() => setEvent(e)} /></React.Fragment>; })}
-          {shown.length > most && <Plain className="w-full !h-12 mt-3" onClick={() => setMost(most + PAGE)}>{t('Show more')}</Plain>}
+          <MoreLess most={most} all={shown.length} set={setMost} />
           {!shown.length && (filtered ? <div className="py-8 text-center"><Note className="mb-3">{t('No events like that around here in the next {0} days.', DAYS)}</Note><Plain onClick={() => set({ type: '', format: '' })}>{t('Show all')}</Plain></div> : <Note className="py-8 text-center">{t('No events in the next {0} days. Try a larger area.', DAYS)}</Note>)}
         </>
       )}
@@ -193,7 +233,7 @@ export default function Near({ view }) {
         <>
           {events.length > 0 && <Filters events={events} type={type} format={format} set={set} />}
           <p className="text-sm text-muted-foreground mb-1">{shops.length === 1 ? t('1 shop') : t('{0} shops', shops.length)}{filtered && ` · ${t('with events like that')}`}</p>
-          {shops.map((s) => {
+          {shops.slice(0, most).map((s) => {
             const n = shown.filter((e) => e.store === s.id).length;
             return (
               <button key={s.id} data-store={s.id} onClick={() => setStore(s)} className="w-full min-h-[64px] py-2.5 flex items-center gap-3 text-left border-b border-border/60 last:border-b-0">
@@ -202,6 +242,7 @@ export default function Near({ view }) {
               </button>
             );
           })}
+          <MoreLess most={most} all={shops.length} set={setMost} />
           {!shops.length && (filtered && list.length ? <div className="py-8 text-center"><Note className="mb-3">{t('No shop around here has events like that in the next {0} days.', DAYS)}</Note><Plain onClick={() => set({ type: '', format: '' })}>{t('Show all')}</Plain></div> : <Note className="py-8 text-center">{t('No shops in this area. Try a larger one.')}</Note>)}
         </>
       )}

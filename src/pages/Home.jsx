@@ -6,6 +6,7 @@ import OuphePicture from '@/components/mtg/OuphePicture';
 import { useToast } from '@/components/ui/use-toast';
 import { onPhone, readCode } from '@/lib/device';
 import { t } from '@/lib/i18n';
+import { OpenFile } from '~/components/Files';
 import Main from '~/components/Main';
 import Near from '~/components/Near';
 import Page, { Big, field, Note, Row, Second } from '~/components/Page';
@@ -94,7 +95,8 @@ function PlayHome() {
       {recent.length + there.length > 0 && <Heading>{t('Going on')}</Heading>}
       {recent.map((p) => <Row key={p.code} title={p.title || p.code} detail={t('You play as {0}', p.name || '?')} onClick={() => navigate(`/p/${p.code}`)} />)}
       <Elsewhere list={there} />
-      {follows.length > 0 && <><Heading>{t('My leagues')}</Heading>{follows.slice(0, 5).map((l) => <Row key={l.code} Icon={Trophy} title={l.name} detail={nextOf(l) || (l.as && t('You play as {0}', l.as))} onClick={() => navigate(`/l/${l.code}`)} />)}</>}
+      {follows.length > 0 && <><Heading>{t('My leagues')}</Heading>{follows.slice(0, 5).map((l) => <Row key={l.code} Icon={Trophy} title={l.name} detail={(l.file && t('From a file, as it was on {0}.', day(l.file))) || nextOf(l) || (l.as && t('You play as {0}', l.as))} onClick={() => navigate(`/l/${l.code}`)} />)}</>}
+      <OpenFile />
       <Heading>{t('Events near you')}</Heading>
       <Near view="events" />
       {joining && <Join onClose={() => setJoining(false)} />}
@@ -138,6 +140,7 @@ function OrganizeHome() {
       {leagues.map((r) => <LeagueRow key={r.id} r={r} />)}
       <Elsewhere list={others} />
       <Row Icon={Plus} title={t('New league')} detail={t('Several events, one table')} onClick={() => navigate('/league')} />
+      <OpenFile />
       {onPhone && <div className="mt-6"><Row Icon={QrCode} title={t('Help another organizer')} detail={t('Scan the code on the other phone, under More')} onClick={help} /></div>}
       {!account.user && <Invite>{t('Optional. Then your tournaments open on every phone.')}</Invite>}
     </Main>

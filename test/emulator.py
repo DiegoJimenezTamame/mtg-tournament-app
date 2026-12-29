@@ -132,6 +132,13 @@ finally:
 def delete(): tap('More'); look_for('Delete', 5); tap('Delete'); time.sleep(1); bigger('Delete')
 sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1'); time.sleep(4); home(); tap('Organize'); tap('League.*#1.*'); delete(); look_for('League · .*', 3); tap('League · .*'); delete(); sees('Who is playing tonight\\?')
 sh('input keyevent BACK'); time.sleep(2); say('back leaves the app', APP not in sh('dumpsys activity activities | grep ResumedActivity'))
+# A file given to the app, as from WhatsApp or the phone's files.
+sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1'); time.sleep(4)
+import json as _j; open('/tmp/x.json', 'w').write(_j.dumps({'ouphe': 1, 'kind': 'copy', 'made': 1798500000000, 'main': {'name': 'Paper Cup', 'status': 'done', 'kind': 'constructed', 'format': 'Modern', 'structure': 'swiss', 'cut': 0, 'rounds': 1, 'bestOf': 3, 'minutes': 0, 'points': {'win': 5, 'draw': 1}, 'made': 1798400000000, 'players': [{'id': 'a', 'name': 'Ana', 'in': 0, 'out': None}, {'id': 'b', 'name': 'Bo', 'in': 0, 'out': None}], 'played': [{'kind': 'swiss', 'matches': [{'id': '1-1', 'table': 1, 'p': ['a', 'b'], 'res': {'g': [2, 0], 'd': 0}}]}]}}))
+subprocess.run(['adb', 'push', '/tmp/x.json', '/sdcard/Download/paper.ouphe.json'], capture_output=True); sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/paper.ouphe.json'); time.sleep(3)
+ids = re.findall(r'_id=(\d+)', sh("content query --uri content://media/external/file --projection _id --where \"_display_name='paper.ouphe.json'\"")); say('file', ids)
+before = list(failed)   # the emulator may refuse to hand over the file: this only says what happened
+if ids: sh(f'am start -a android.intent.action.VIEW -t application/json -d content://media/external/file/{ids[-1]} --grant-read-uri-permission -n {APP}/.OupheActivity'); sees('A copy to look at.*|.*A copy to look at', 15); shot('file'); tap('Open here'); sees('Ana.*|.*Ana', 15); shot('file-open'); say('FILE', failed == before, texts()[:12]); failed[:] = before; home()
 # A language that the phone translates itself: Google's download can fail for reasons of its own, so this only says what happened.
 sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1'); time.sleep(5); before = list(failed); tap('Settings'); time.sleep(2); shot('settings'); tap('Language.*'); time.sleep(2); shot('languages'); tap('Search'); write('polish'); time.sleep(1); no_keyboard(); tap('Polski'); T1 = time.time()
 while time.time() - T1 < 480 and not find('Ustawienia'): time.sleep(8)

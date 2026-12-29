@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CheckCheck, Hand, HeartPulse, ListOrdered, LogIn, LogOut, Rows3, Scale, ScrollText, Share2, Swords, Trophy } from 'lucide-react';
+import { CheckCheck, FileDown, Hand, HeartPulse, ListOrdered, LogIn, LogOut, Rows3, Scale, ScrollText, Share2, Swords, Trophy } from 'lucide-react';
 import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
 import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import { useToast } from '@/components/ui/use-toast';
@@ -22,7 +22,8 @@ import { follow as followIts, remember, tellAnswer } from '~/lib/leagues';
 import Face, { Crowd, Host } from '~/components/Face';
 import { faceIn } from '~/lib/faces';
 import { saveName, syncAccount, tellFace } from '~/lib/account';
-import { call, playerLink } from '~/lib/api';
+import { call, isCopy, playerLink } from '~/lib/api';
+import { CopyNote, FileSheet } from '~/components/Files';
 import { disputed, isBye, isPod, now, records, seatOf, standings } from '~/lib/engine';
 import { canStart, seatsOf, startLife } from '~/lib/life';
 import { useLive } from '~/lib/live';
@@ -213,7 +214,8 @@ export default function Play() {
   const play = playOf(code);
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') || 'mine';
-  const [watching, setWatching] = useState(false);
+  const [watching, setWatching] = useState(isCopy(code));   // a copy is only to look at
+  const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -271,7 +273,7 @@ export default function Play() {
       {tab === 'mine' && (me ? <Mine state={state} code={code} me={me} act={act} busy={busy} /> : (
         <>
           {state.status === 'done' ? <Podium state={state} id={code} /> : round ? <Clock round={round} /> : <Say title={crowdText(state)}>{t('The first round hasn\'t been paired yet.')}</Say>}
-          {state.status !== 'done' && <Plain className="w-full !h-12 mt-8" onClick={() => setWatching(false)}>{t('I\'m playing too')}</Plain>}
+          {state.status !== 'done' && !isCopy(code) && <Plain className="w-full !h-12 mt-8" onClick={() => setWatching(false)}>{t('I\'m playing too')}</Plain>}
         </>
       ))}
       {tab === 'mine' && me && state.status !== 'done' && (
@@ -289,6 +291,9 @@ export default function Play() {
         </div>
       )}
       {tab === 'mine' && me && state.status !== 'done' && state.players.find((p) => p.id === me).out == null && <div><Row Icon={LogOut} bad title={state.status === 'signup' ? t('Leave the tournament') : t('Drop from the tournament')} detail={state.status === 'signup' ? undefined : t('No more rounds for you. Your results stay.')} onClick={() => setLeaving(true)} /></div>}
+      {tab === 'mine' && state.status === 'done' && <div className={state.league ? '' : 'mt-6'}><Row Icon={FileDown} title={t('Save as a file')} detail={t('A copy to send around')} onClick={() => setSaving(true)} /></div>}
+      {tab === 'mine' && isCopy(code) && !state.league && <CopyNote made={state.copied} code={code} />}
+      {saving && <FileSheet state={state} onClose={() => setSaving(false)} />}
       {tab === 'pairings' && (round ? <><h2 className="group-name mb-1">{roundName(state)}</h2><Matches state={state} round={round} me={me} /></> : <Note className="pt-6 text-center">{t('The first round hasn\'t been paired yet.')}</Note>)}
       {tab === 'standings' && <Standings state={state} me={me} />}
       {sharing && <ShareSheet {...inviteOf(state)} code={code} link={playerLink(code)} onClose={() => setSharing(false)} />}

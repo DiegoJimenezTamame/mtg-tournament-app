@@ -7,12 +7,15 @@ let ahead = Number(localStorage.getItem('ouphe_clock')) || 0;   // the server's 
 export const serverNow = () => Date.now() + ahead;
 useClock(serverNow);
 
+/** A league or tournament from a file: lib/files.js. */
+export const isCopy = (code) => /^FILE-/.test(code || '');
 /** The example league: lib/demo.js. */
 export const isDemo = (code) => /^DEMO/.test(code || '');
 
 /** Calls one of the functions. Throws { offline } without a connection, or an error with the server's word for it. */
 export async function call(name, args) {
   if (isDemo(args?.p_code)) return (await import('~/lib/demo')).answer(name, args);
+  if (/^FILE-/.test(args?.p_code || '')) return (await import('~/lib/files')).answer(name, args);
   const before = Date.now();
   let answer;
   try {

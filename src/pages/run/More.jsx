@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Armchair, ArrowLeftRight, HeartPulse, Scale, DoorClosed, DoorOpen, Flag, FlagOff, KeyRound, MonitorPlay, RotateCcw, Share2, Shuffle, SlidersHorizontal, Trash2, Trophy } from 'lucide-react';
+import { Armchair, ArrowLeftRight, HeartPulse, Scale, DoorClosed, DoorOpen, FileDown, Flag, FlagOff, KeyRound, MonitorPlay, RotateCcw, Share2, Shuffle, SlidersHorizontal, Trash2, Trophy } from 'lucide-react';
 import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
 import { useToast } from '@/components/ui/use-toast';
 import { t } from '@/lib/i18n';
@@ -8,6 +8,7 @@ import { Field, field, Note, Row, Sure, Toggle } from '~/components/Page';
 import HostToggle from '~/components/HostToggle';
 import Kind from '~/components/Kind';
 import Qr from '~/components/Qr';
+import { FileSheet } from '~/components/Files';
 import ShareSheet from '~/components/ShareSheet';
 import { ownerLink, playerLink, screenLink, tvAddress } from '~/lib/api';
 import { dropRound, finish, isBye, now, reopen, setUp, swapPlayers } from '~/lib/engine';
@@ -105,6 +106,7 @@ export default function More({ record }) {
       <Row Icon={Scale} title={t('Rules')} detail={t('What a card does, and its rulings')} onClick={() => navigate('/rules', { state: { back: true } })} />
       <Row Icon={HeartPulse} title={t('Life counter')} onClick={() => navigate('/play', { state: { back: true } })} />
       <Heading>{t('Tournament')}</Heading>
+      {state.players.length > 0 && link(FileDown, t('Save as a file'), t('A copy to send around, or a backup'), 'file')}
       {playing && <Row Icon={Share2} title={t('Share the pairings as text')} onClick={() => send(state.name, pairingsText(state))} />}
       {link(SlidersHorizontal, t('Change the tournament'), t('Name, rounds, minutes, entry fee'), 'edit')}
       {signup && state.draft && <Row Icon={Armchair} title={t('Undo the draft seats')} right={<span />} onClick={() => update(id, (s) => setUp(s, { draft: null }))} />}
@@ -116,6 +118,7 @@ export default function More({ record }) {
       {state.status === 'done' && state.played.length > 0 && <Row Icon={FlagOff} title={t('Open it again')} right={<span />} onClick={() => update(id, reopen)} />}
       <Row Icon={Trash2} bad title={t('Delete')} onClick={() => setSheet('delete')} />
 
+      {sheet === 'file' && <FileSheet record={record} onClose={close} />}
       {sheet === 'invite' && <ShareSheet {...inviteOf(state)} code={code} link={playerLink(code)} onClose={close} />}
       {sheet === 'tv' && <LinkSheet title={t('Show it on a TV')} text={`${t('Open this link on the computer or TV of the shop.')} ${t('Or type {0} on the TV, and there the code {1}.', tvAddress(), code)}`} link={screenLink(code)} onClose={close} open={() => navigate(`/screen/${code}`)} />}
       {sheet === 'owner' && <LinkSheet title={t('Second organizer')} text={t('Whoever opens this link can change everything, even delete it. Only show it to someone you trust.')} link={ownerLink(code, key)} onClose={close} />}

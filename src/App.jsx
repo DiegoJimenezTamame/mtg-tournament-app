@@ -9,6 +9,7 @@ import { onPhone } from '@/lib/device';
 import { still } from '@/lib/mascot';
 import { t } from '@/lib/i18n';
 import { topUp } from '@/lib/translate';
+import { FilesFromOutside } from '~/components/Files';
 import CollectorTable from '@/pages/Table';
 import { MyDecklist, TheirDecklist } from '~/pages/Decklist';
 import Opening from '~/opening/Opening';
@@ -88,6 +89,7 @@ export default function App() {
     <Trouble>
       <HashRouter>
         <BackButton />
+        <FilesFromOutside />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/stores" element={<Shops />} />

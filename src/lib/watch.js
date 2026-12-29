@@ -165,7 +165,7 @@ export function startWatching() {
   setInterval(clocks, 1000);
   document.addEventListener('visibilitychange', tick);
   onStore(() => serve());
-  if (onPhone) News.addListener('open', ({ url }) => { if (/^\/[\w/]+$/.test(url || '')) window.location.hash = `#${url}`; }).catch(() => {});
+  if (onPhone) News.addListener('open', ({ url, file }) => { if (file) import('~/components/Files').then((m) => m.fileArrived(file)); if (/^\/[\w/]+$/.test(url || '')) window.location.hash = `#${url}`; }).catch(() => {});
   else if ('serviceWorker' in navigator && window.location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
   setTimeout(tick, 1500);
 }

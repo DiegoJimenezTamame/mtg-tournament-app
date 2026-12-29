@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Camera, ExternalLink, Flashlight, Languages, Loader2, Search, X } from 'lucide-react';
+import { Camera, ExternalLink, Flashlight, Languages, Loader2, Search, Trash2, X } from 'lucide-react';
 import { Plain } from '@/components/mtg/BottomSheet';
 import ManaSymbol from '@/components/mtg/ManaSymbol';
 import OracleText from '@/components/mtg/OracleText';
@@ -14,8 +14,13 @@ import { autocomplete, getCardById, getCardByName, getImageUrl, getRulings } fro
 import { getSettings } from '@/lib/settings';
 import { nameOfLanguage } from '@/lib/translate';
 
-const KEEP = 6;
-let recent = [];   // while the app is open: an argument is usually about two cards
+// The cards that were looked up last, also after the app was closed: { id, oracle_id, name, type, image }.
+const KEEP = 12;
+const SEEN = 'ouphe_rules_seen';
+const whole = new Map();   // while the app is open: an argument is usually about two cards
+let recent = (() => { try { const x = JSON.parse(localStorage.getItem(SEEN)); return Array.isArray(x) ? x.filter((c) => c?.id && typeof c.name === 'string').slice(0, KEEP) : []; } catch { return []; } })();
+const keepSeen = (next) => { recent = next; try { if (next.length) localStorage.setItem(SEEN, JSON.stringify(next)); else localStorage.removeItem(SEEN); } catch { /* full: it stays until the app closes */ } return next; };
+const short = (c) => ({ id: c.id, oracle_id: c.oracle_id, name: c.name, type: c.type_line || '', image: getImageUrl(c, 'small') || '' });
 
 const facesOf = (card) => (card.card_faces?.some((f) => f.oracle_text) ? card.card_faces : [card]);
 const Title = ({ children }) => <h2 className="group-name mt-6 mb-2">{children}</h2>;
@@ -53,8 +58,8 @@ export default function Rules() {
       setFind('');
       setRulings(null);
       setTranslated(null);
-      recent = [next, ...recent.filter((c) => c.oracle_id !== next.oracle_id)].slice(0, KEEP);
-      setCards(recent);
+      whole.set(next.id, next);
+      setCards(keepSeen([short(next), ...recent.filter((c) => c.oracle_id !== next.oracle_id)].slice(0, KEEP)));
       getRulings(next.id).then((list) => job.current === mine && setRulings(list), () => job.current === mine && setRulings(false));
     } catch (e) {
       if (job.current === mine) setError(e instanceof TypeError ? t('No connection. Check your internet and try again.') : e.message);
@@ -76,6 +81,9 @@ export default function Rules() {
     onCard: (hit) => { feedback(getSettings()); show(() => getCardById(hit.id)); },
     onError: (message) => { setLive(false); setError(message); },
   });
+
+  const again = (c) => show(async () => whole.get(c.id) || getCardById(c.id));
+  const clear = (id) => setCards(keepSeen(id ? recent.filter((c) => c.id !== id) : []));
 
   const words = useMemo(() => (card ? explain(card) : []), [card]);
   const shown = useMemo(() => (rulings || []).filter((r) => r.comment.toLowerCase().includes(find.trim().toLowerCase())), [rulings, find]);
@@ -109,14 +117,29 @@ export default function Rules() {
           <span className="absolute inset-x-0 bottom-3 mx-auto w-fit px-3 py-1.5 rounded-full bg-black/60 text-xs font-medium text-white">{busy ? t('Card found') : t('Hold the card inside the frame')}</span>
         </div>
       )}
-      {cards.length > 1 && !live && (
+      {card && cards.length > 1 && !live && (
         <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 mt-3 [scrollbar-width:none]">
-          {cards.map((c) => <button key={c.id} aria-pressed={c.id === card?.id} onClick={() => show(async () => c)} className={`h-9 px-3 rounded-full text-xs whitespace-nowrap ${c.id === card?.id ? 'bg-pick text-foreground' : 'bg-secondary text-muted-foreground'}`}>{c.name}</button>)}
+          {cards.map((c) => <button key={c.id} aria-pressed={c.id === card?.id} onClick={() => again(c)} className={`h-9 px-3 rounded-full text-xs whitespace-nowrap ${c.id === card?.id ? 'bg-pick text-foreground' : 'bg-secondary text-muted-foreground'}`}>{c.name}</button>)}
+          <button onClick={() => clear()} className="h-9 px-3 rounded-full text-xs whitespace-nowrap bg-secondary text-bad inline-flex items-center gap-1.5"><Trash2 size={13} /> {t('Clear history')}</button>
         </div>
       )}
       {error && <p role="alert" className="mt-4 text-sm text-bad">{error}</p>}
       {busy && !card && !live && <Loader2 size={28} className="animate-spin text-action mx-auto mt-14" />}
-      {!card && !live && !busy && <p className="py-14 text-center text-sm text-muted-foreground max-w-xs mx-auto">{t('Discussion at the table? Scan or search the card to see exactly what it does, its keywords in plain words and the official rulings.')}</p>}
+      {!card && !live && !busy && cards.length > 0 && (
+        <section aria-label={t('Last looked up')} className="mt-2">
+          <div className="flex items-end justify-between gap-3"><Title>{t('Last looked up')}</Title><button onClick={() => clear()} className="min-h-[44px] px-2 -mr-2 text-sm text-muted-foreground inline-flex items-center gap-1.5"><Trash2 size={15} /> {t('Clear history')}</button></div>
+          {cards.map((c) => (
+            <div key={c.id} data-seen className="flex items-center border-b border-border/60 last:border-b-0">
+              <button onClick={() => again(c)} className="flex-1 min-w-0 min-h-[60px] py-2 flex items-center gap-3 text-left">
+                {c.image?.startsWith('https://cards.scryfall.io/') ? <img src={c.image} alt="" loading="lazy" className="w-9 rounded flex-shrink-0" /> : <span className="w-9 flex-shrink-0" />}
+                <span className="min-w-0"><span className="block text-[15px] font-medium truncate">{c.name}</span><span className="block text-xs text-muted-foreground truncate">{c.type}</span></span>
+              </button>
+              <button onClick={() => clear(c.id)} aria-label={t('Remove {0}', c.name)} className="w-11 h-11 -mr-2 grid place-items-center text-muted-foreground"><X size={17} /></button>
+            </div>
+          ))}
+        </section>
+      )}
+      {!card && !live && !busy && !cards.length && <p className="py-14 text-center text-sm text-muted-foreground max-w-xs mx-auto">{t('Discussion at the table? Scan or search the card to see exactly what it does, its keywords in plain words and the official rulings.')}</p>}
 
       {card && !live && (
         <article className="mt-5">

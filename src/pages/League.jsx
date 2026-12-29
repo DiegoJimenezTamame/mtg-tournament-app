@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CalendarRange, ChartNoAxesCombined, Crown, Eye, FlagOff, GitMerge, KeyRound, Link2, ListOrdered, MoreHorizontal, Plus, Printer, Repeat, Share2, SlidersHorizontal, Trash2, Trophy } from 'lucide-react';
+import { CalendarRange, ChartNoAxesCombined, Crown, Eye, FileDown, FlagOff, GitMerge, KeyRound, Link2, ListOrdered, MoreHorizontal, Plus, Printer, Repeat, Share2, SlidersHorizontal, Trash2, Trophy } from 'lucide-react';
 import BottomSheet, { Heading, Plain, Primary } from '@/components/mtg/BottomSheet';
 import LoadingOuphe from '@/components/mtg/LoadingOuphe';
 import { Choices } from '@/components/play/Stepper';
@@ -8,12 +8,13 @@ import { t } from '@/lib/i18n';
 import { ConsentRow } from '~/components/Consent';
 import NewsOffer from '~/components/NewsOffer';
 import Face, { Host } from '~/components/Face';
+import { CopyNote, FileSheet } from '~/components/Files';
 import LeagueCalendar from '~/components/LeagueCalendar';
 import LeagueStats, { ListSheet, Placed, PlayerSheet, Table } from '~/components/LeagueStats';
 import ShareSheet from '~/components/ShareSheet';
 import WhoSees, { itemName, ruleText } from '~/components/WhoSees';
 import Page, { Big, Field, field, Note, Row, Second, Sure } from '~/components/Page';
-import { isDemo, leagueLink, ownerLink } from '~/lib/api';
+import { call, isCopy, isDemo, leagueLink, ownerLink } from '~/lib/api';
 import { agrees, answer, champion, dropEvent, ended, facesOf, isLeague, isOver, joinPlayers, isOpen, ITEMS, listOf, maySee, nextPeriod, nextUp, partPlayers, plain, rate, real, renamePlayer, rulesOf, setLeague, table, worth } from '~/lib/league';
 import { newEid, nextSeason, refresh, tagOf } from '~/lib/leagues';
 import { useLive } from '~/lib/live';
@@ -161,10 +162,12 @@ function OwnMore({ record }) {
       <Row Icon={Printer} title={t('Poster of the best')} detail={t('To print, with their stats and photos')} onClick={() => navigate(`/league/${id}/poster`)} />
       <Row Icon={SlidersHorizontal} title={t('Change the league')} detail={t('Name, duration, points')} onClick={() => { setValue(league); setSheet('edit'); }} />
       <Row Icon={Eye} title={t('Who sees what')} detail={seenText(league)} onClick={() => { setValue(league); setSheet('see'); }} />
+      <Row Icon={FileDown} title={t('Save as a file')} detail={t('A copy to send around, or a backup')} onClick={() => setSheet('file')} />
       {free.length > 0 && <Row Icon={Link2} title={t('Add a tournament you already ran')} detail={t('Its results count too')} onClick={() => setSheet('add')} />}
       <Row Icon={Repeat} title={t('Start the next season')} detail={t('The same people and rules, and a new table')} onClick={() => { setTitle(usual); setSheet('next'); }} />
       <Row Icon={over ? FlagOff : Trophy} title={over ? t('Open it again') : t('End the league')} detail={over ? undefined : t('With the table as it is')} right={<span />} onClick={() => update(id, (s) => setLeague(s, { status: over ? 'league' : 'league-end' }))} />
       <Row Icon={Trash2} bad title={t('Delete')} onClick={() => setSheet('delete')} />
+      {sheet === 'file' && <FileSheet record={record} onClose={close} />}
       {sheet === 'share' && <ShareSheet kind="league" host={league.host} title={league.name} when={spanText(league)} what={league.format ? formatName(league.format) : ''} code={code} link={leagueLink(code)} onClose={close} />}
       {sheet === 'owner' && <LinkSheet title={t('Second organizer')} text={t('Whoever opens this link can change everything, even delete it. Only show it to someone you trust.')} link={ownerLink(code, key)} onClose={close} />}
       {sheet === 'edit' && <BottomSheet title={t('Change the league')} tall onClose={close} footer={<Primary className="w-full !h-12" onClick={save}>{t('Save')}</Primary>}><Field label={t('Name')} value={value.name} onChange={(e) => setValue({ ...value, name: e.target.value })} maxLength={60} /><LeagueRules value={value} set={(c) => setValue((old) => ({ ...old, ...c }))} /></BottomSheet>}
@@ -217,12 +220,13 @@ export default function League() {
   const code = useParams().code.toUpperCase();
   const navigate = useNavigate();
   const [sharing, setSharing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const { state: league, gone, offline } = useLive(code, { ms: 20000 });
   const plays = usePlays();
   const [params, setParams] = useSearchParams();
   const [player, setPlayer] = useState('');
   const follow = followOf(code);
-  useEffect(() => { if (league && isLeague(league) && !isDemo(code)) followLeague(code, { name: league.name, lid: league.lid }); }, [code, league]);
+  useEffect(() => { if (league && isLeague(league) && !isDemo(code) && !isCopy(code)) followLeague(code, { name: league.name, lid: league.lid }); }, [code, league]);
   if (gone) return <Page title={t('Nothing here')} move="search" action={<Big onClick={() => { unfollow(code); navigate('/', { replace: true }); }}>{t('Back to the start')}</Big>}><Note className="pt-6 text-center">{t('There is no league with this code any more.')}</Note></Page>;
   if (!league) return <Page title={follow?.name || code} offline={offline ? t('No connection. It tries again by itself.') : false}><LoadingOuphe /></Page>;
   if (!isLeague(league)) return <Navigate to={`/p/${code}`} replace />;
@@ -245,7 +249,9 @@ export default function League() {
       {tab === 'table' && champion(league) && maySee(league, 'poster', group, Date.now()) && <Plain className="w-full !h-12 mt-5 inline-flex items-center justify-center gap-2" onClick={() => navigate(`/l/${code}/poster`)}><Printer size={17} /> {t('Poster of the best')}</Plain>}
       {tab === 'events' && <Events league={league} onPlayer={setPlayer} />}
       {tab === 'stats' && stats && <LeagueStats league={league} onPlayer={setPlayer} />}
-      {tab === 'table' && <div className="mt-6">{mine && <ConsentRow code={mine.code} league={league} />}<Row Icon={Share2} title={t('Share the league')} onClick={() => setSharing(true)} /></div>}
+      {tab === 'table' && <div className="mt-6">{mine && <ConsentRow code={mine.code} league={league} />}{!isCopy(code) && <Row Icon={Share2} title={t('Share the league')} onClick={() => setSharing(true)} />}<Row Icon={FileDown} title={t('Save as a file')} detail={t('A copy to send around')} onClick={() => setSaving(true)} /></div>}
+      {tab === 'table' && isCopy(code) && <CopyNote made={league.copied} code={code} />}
+      {saving && <FileSheet state={async () => (league.within ? (await call('tour_get', { p_code: code })).state : league)} onClose={() => setSaving(false)} />}
       {sharing && <ShareSheet kind="league" host={league.host} title={league.name} when={spanText(league)} what={league.format ? formatName(league.format) : ''} code={code} link={leagueLink(code)} onClose={() => setSharing(false)} />}
       {player && <PlayerSheet key={player} league={league} id={player} onClose={() => setPlayer('')} />}
     </Page>

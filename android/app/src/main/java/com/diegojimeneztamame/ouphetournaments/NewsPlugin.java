@@ -19,6 +19,9 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.ref.WeakReference;
 
 /** Notifications about a tournament. What to say is decided by the page (src/lib/watch.js); this shows it. */
@@ -146,6 +149,28 @@ public class NewsPlugin extends Plugin {
         opened(intent);
     }
 
+    /** The text of a file that was opened with the app, or sent to it. The page asks before it does anything with it. */
+    @SuppressWarnings("deprecation")
+    private String fileIn(Intent intent) {
+        if (intent == null) return null;
+        Uri place = Intent.ACTION_SEND.equals(intent.getAction()) ? (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            : Intent.ACTION_VIEW.equals(intent.getAction()) ? intent.getData() : null;
+        if (place == null || !"content".equals(place.getScheme())) return null;
+        intent.setData(null).setAction(Intent.ACTION_MAIN).removeExtra(Intent.EXTRA_STREAM);
+        try (InputStream in = getContext().getContentResolver().openInputStream(place)) {
+            if (in == null) return "?";
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[65536];
+            for (int n; (n = in.read(buffer)) > 0; ) {
+                out.write(buffer, 0, n);
+                if (out.size() > 6000000) return "?";
+            }
+            return out.size() == 0 ? "?" : out.toString("UTF-8");
+        } catch (IOException | SecurityException e) {
+            return "?";   // the page says that it can't be opened
+        }
+    }
+
     private void opened(Intent intent) {
         String url = intent == null ? null : intent.getStringExtra("news");
         // "Create my account" on the invitation page. A link can only ask for this one page, whatever else it says.
@@ -154,9 +179,11 @@ public class NewsPlugin extends Plugin {
             url = "/register";
             intent.setData(null).setAction(Intent.ACTION_MAIN);
         }
-        if (url == null) return;
+        String file = url == null ? fileIn(intent) : null;
+        if (url == null && file == null) return;
         intent.removeExtra("news");
         JSObject data = new JSObject();
+        if (file != null) data.put("file", file);
         data.put("url", url);
         notifyListeners("open", data, true);
     }

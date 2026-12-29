@@ -119,6 +119,7 @@ Several events, one table. Players, results and decklists stay from one event to
 - **Statistics**: best players, decks, decklists and cards, and the records of the league. The organizer can keep them private.
 - Players are **asked** when they join. Whoever says no plays like everybody else and only stands in the table. Everybody can change their mind later.
 - **Poster** of the best eight on an A4 page, with their stats, and photos from the camera or the phone. Print it or send it.
+- **Files**: save a league or a tournament as a copy that anybody can open, also without a connection, or as a backup that brings it back on another phone or after deleting it.
 
 </td>
 <td width="34%"><img src="docs/league-cards.webp" alt="The best cards of a league" /></td>
