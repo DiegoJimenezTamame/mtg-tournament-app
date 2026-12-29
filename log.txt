@@ -1,0 +1,140 @@
+   2s Performing Streamed Install
+Success
+
+   2s ['versionCode=106', 'versionName=1.11']
+   2s icon ['.MainActivity']
+  41s running: 2402
+  41s CRASHES 
+  41s inputmethod.latin inode == 0 (b/152760674)
+12-29 13:13:31.395   566   627 W ActivityManager: Slow operation: 156ms so far, now at startProcess: done updating battery stats
+12-29 13:13:31.395   566   627 W ActivityManager: Slow operation: 156ms so far, now at startProcess: building log message
+12-29 13:13:31.395   566   627 W ActivityManager: Slow operation: 156ms so far, now at startProcess: starting to update pids map
+12-29 13:13:31.395   566   627 W ActivityManager: Slow operation: 156ms so far, now at startProcess: done updating pids map
+12-29 13:13:31.465   566   627 W ActivityManager: Slow operation: 74ms so far, now at startProcess: returned from zygote!
+12-29 13:13:31.465   566   627 W ActivityManager: Slow operation: 74ms so far, now at startProcess: done updating battery stats
+12-29 13:13:31.465   566   627 W ActivityManager: Slow operation: 74ms so far, now at startProcess: building log message
+12-29 13:13:31.465   566   627 W ActivityManager: Slow operation: 74ms so far, now at startProcess: starting to update pids map
+12-29 13:13:31.465   566   627 W ActivityManager: Slow operation: 74ms so far, now at startProcess: done updating pids map
+12-29 13:13:31.468   566   627 W ActivityManager: Slow operation: 73ms so far, now at startProcess: asking zygote to start proc
+12-29 13:13:31.479   566   627 W ActivityManager: Slow operation: 84ms so far, now at startProcess: returned from zygote!
+12-29 13:13:31.479   566   627 W ActivityManager: Slow operation: 84ms so far, now at startProcess: done updating battery stats
+12-29 13:13:31.479   566   627 W ActivityManager: Slow operation: 84ms so far, now at startProcess: building log message
+12-29 13:13:31.479   566   627 W ActivityManager: Slow operation: 84ms so far, now at startProcess: starting to update pids map
+12-29 13:13:31.479   566   627 W ActivityManager: Slow operation: 84ms so far, now at startProcess: done updating pids map
+12-29 13:13:33.086   566   650 W ActivityManager: Scheduling restart of crashed service android.ext.services/.notification.Assistant in 1000ms for connection
+12-29 13:13:33.086   566   650 W ActivityManager: Scheduling restart of crashed service android.ext.services/.autofill.InlineSuggestionRenderServiceImpl in 11000ms for connection
+12-29 13:13:33.193   566   650 W ActivityManager: Scheduling restart of crashed service com.android.devicelockcontroller/androidx.work.impl.background.systemjob.SystemJobService in 10893ms for connection
+12-29 13:13:33.193   566   650 W ActivityManager: Scheduling restart of crashed service com.android.devicelockcontroller/.DeviceLockControllerService in 20893ms for connection
+12-29 13:13:33.909   566   650 E ActivityManager: Unable to freeze binder for 2031: -11
+12-29 13:13:34.155   566  1071 W ActivityManager: finishReceiver: no app for android.os.BinderProxy@e75235d
+12-29 13:13:57.849  2389  2389 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:13:57.851  2389  2389 I AndroidRuntime: Using default boot image
+12-29 13:13:57.851  2389  2389 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:13:57.910  2389  2389 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-29 13:13:57.920   566   676 W ActivityManager: registerReceiverWithFeature: no app for null
+12-29 13:13:57.946  2389  2389 I AndroidRuntime: VM exiting with result code 0.
+12-29 13:13:58.270   566   627 W ActivityManager: Slow operation: 95ms so far, now at startProcess: returned from zygote!
+12-29 13:13:58.270   566   627 W ActivityManager: Slow operation: 95ms so far, now at startProcess: done updating battery stats
+12-29 13:13:58.270   566   627 W ActivityManager: Slow operation: 95ms so far, now at startProcess: building log message
+12-29 13:13:58.270   566   627 W ActivityManager: Slow operation: 95ms so far, now at startProcess: starting to update pids map
+12-29 13:13:58.270   566   627 W ActivityManager: Slow operation: 95ms so far, now at startProcess: done updating pids map
+
+  47s ok   What are you here for\? What are you here for?
+  53s ok   Events near you Events near you
+  55s page [[0, 128, 1080, 2274]] screen 1080 2400
+  69s asks for the location: ['Allow Ouphe Tournaments to access this device’s location?']
+  78s ok   ZIP or postcode ZIP or postcode
+ 103s EVENTS ['Ouphe Tournaments', 'Profile', 'Settings', 'Ouphe Tournaments', 'Play or organize', 'Play', 'Organize', 'Join a tournament', 'Open a file A league or tournament that somebody sent you, or your backup', 'Events near you', '10001 New York, 25 mi', 'Look again', 'Type', 'Type', 'Format', 'Format', 'Tuesday, 29 December', '14:00 Commander For All! Commander · US$10.00 · Gamestoria', '16:00 Family Board Games Other · Two Wolves Tavern', '16:30 Holo Hunting TCG presents Standard Showdown Standard · Holo Hunting TCG', '17:00 TCGDUCKHUNTER Commander Party Commander · TCGDUCKHUNTER', '17:00 Casual Commander Night Commander · Epic Trading Collectibles', '18:00 NLG Tuesday Standard Showdown Standard · US$10.00 · Nxt Legaci Gaming', '18:00 Commander Night Commander · US$10.00 · Victory Point', '18:00 Casual Commander at Hex West Commander · US$13.00 · Hex and Company', 'Show more (480)', "From Wizards' Store &amp; Event Locator. Ask the shop before you travel far. Postcodes: © OpenStreetMap contributors.", 'Home', 'Shops', 'History', 'Rules', 'Life']
+ 115s SHOPS ['Ouphe Tournaments', 'Profile', 'Settings', 'Shops near you', '10001 New York, 25 mi', 'Look again', 'Type', 'Type', 'Format', 'Format', '109 shops', 'The Compleat Strategist - New York 11 E 33rd St, New York, NY, 10016, US 3 events 0.5 mi', 'Nxt Legaci Gaming 200 W 41st St, New York, NY, 10036, United States 7 events 0.6 mi', 'Montasy Comics NYC 431 5th Ave Fl 2 New York, NY 10016 United States 9 events 0.6 mi', 'Bifrost Games 121 E 27th St, New York, NY, 10016, US 8 events 0.7 mi', 'GameStop - 6562 - New York 32 E 14th St, New York, NY, 10003, US 2 events 0.9 mi', 'Hex and Company - Union Square 801 Broadway, New York, NY, 10003, United States 13 events 1.1 mi', 'The Uncommons 230 Thompson St New York, NY 10012 United States 6 events 1.3 mi', 'Peculier Pub 145 Bleecker St, New York, NY, 10012-1403, USA 1 event 1.4 mi', 'Show more (101)', "From Wizards' Store &amp; Event Locator. Ask the shop before you travel far. Postcodes: © OpenStreetMap contributors.", 'Home', 'Shops', 'History', 'Rules', 'Life']
+ 115s 
+ 121s ok   For organizers and judges For organizers and judges
+ 127s ok   Starting life Starting life
+ 133s ok   Create your account Create your account
+ 141s ok   Who is playing tonight\? Who is playing tonight?
+ 147s ok   What is played What is played
+ 153s ok   [A-HJ-KM-NP-Z2-9]{6} FMQYQJ
+ 155s ok   Get a notification\? Get a notification?
+ 171s service True ['Following Standard, 29 Dec 2026', 'You hear about pairings, the clock and calls.']
+ 193s joins {'player': 'chw644mp'}
+ 208s ok   notification: Zoe joined
+ 218s ok   notification: Zoe dropped out
+ 250s ok   2 players 2 players
+ 260s ok   Start the clock Start the clock
+ 266s ok   Extra time Extra time
+ 282s ok   Podium|Result Podium
+ 298s ok   Who is playing tonight\? Who is playing tonight?
+ 305s ok   How long How long
+ 312s ok   The table fills up.* The table fills up when the first event is over.
+ 317s ok   What is played What is played
+ 323s ok   [A-HJ-KM-NP-Z2-9]{6} NR8DWF
+ 346s share menu ['Sharing image', '*League · Jan\u2009–\u2009Mar 2027 #1*&#10;Tue 29 Dec 2026, 13:30&#10;Standard · Swiss&#10;Join here: https://diegojimeneztamame.github.io/mtg-tournament-app/#/NR8DWF&#10;Code: NR8DWF', 'No recommended people to share with', 'Bluetooth', 'Messaging', 'Print']
+ 378s ok   Start the clock Start the clock
+ 384s ok   Extra time Extra time
+ 411s ok   Standings Standings
+ 447s print screen True topResumedActivity=ActivityRecord{cd86e4f u0 com.android.printspooler/.ui.PrintActivity t8}
+  ResumedActivity: ActivityRecord{cd86e4f u0 com.android.printspoole
+ 468s camera topResumedActivity=ActivityRecord{5b69175 u0 com.android.camera2/com.android.camera.CaptureActivity t8}
+  ResumedActivity: ActivityRecord{5b69175 u0 com.android
+ 510s ok   Your name Your name
+ 533s ok   You are in.* You are in, Ana!
+ 541s ok   Next: .* Next: Thu 7 Jan 2027, 13:21
+ 551s job Running job [FORCED]
+ 556s ok   notification: New date: Fri, 8 Jan 2027 13:21 (before: Thu, 7 Jan 2027 13:21
+ 624s ok   Who is playing tonight\? Who is playing tonight?
+ 626s back leaves the app True
+ 634s file ['1000000019']
+ 695s FAIL not seen A copy to look at.*|.*A copy to look at ['Ouphe Tournaments', 'Paper Cup', 'Close', 'Paper Cup', 'Paper Cup', 'Tournament · A copy to look at · 28 Dec 2026', 'It opens as it was that day. Nothing you do changes the original.', 'Open here']
+ 702s ok   Ana.*|.*Ana Ana
+ 704s FILE False ['Ouphe Tournaments', 'Back', 'Paper Cup', 'Modern · Finished', 'Podium', 'Ana', '1', 'Bo', '2', 'Save as a file A copy to send around', 'From a file, as it was on 28 Dec 2026.', 'Remove this copy']
+ 769s FAIL not found Search ['Ouphe Tournaments', 'Language English', 'Language', 'Close', 'Language', 'Language', 'Language', 'English', 'Español', 'Français', 'Deutsch', 'Italiano', 'Português', '日本語', '한국어', 'Русский', '简体中文', '繁體中文', 'Afrikaans', 'Be', 'Català', 'Čeština', 'Cy', 'Dansk', 'Eesti', 'Eo', 'Filipino', 'Ga', 'Galego', 'Hrvatski', 'Ht', 'Indonesia', 'Íslenska', 'Kiswahili', 'Latviešu', 'Lietuvių', 'Magyar', 'Melayu', 'Mt', 'Nederlands']
+ 838s POLISH True 56 s ['Ouphe Tournaments', 'Z powrotem', 'Ustawienia', 'Profil Twoje imię i twoje konto Ouphe', 'Zaproś przyjaciela Link i kod QR, aby uzyskać aplikację', 'Powiadomienia Włączone', 'Język Polski', 'Wygląd zewnętrzny Śliwka i złoto, Classic', 'Dostosuj swój Ouphe Oryginał', 'Dźwięki i animacje Sound effects, Wibracji, Animacje', 'Polityka prywatności Ouphe Tournaments 1.11 (6)', 'Nieoficjalna zawartość wentylatora, nie zatwierdzona przez czarodziejów wybrzeża. Translated by Google.']
+ 838s FAILED []
+ 838s running: 2402
+ 838s CRASHES 
+ 838s  VM
+12-29 13:26:31.927  6528  6528 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:26:31.934  6528  6528 I AndroidRuntime: Using default boot image
+12-29 13:26:31.934  6528  6528 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:26:31.995  6528  6528 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:26:33.009  6528  6528 D AndroidRuntime: Shutting down VM
+12-29 13:26:35.952  6574  6574 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:26:35.957  6574  6574 I AndroidRuntime: Using default boot image
+12-29 13:26:35.957  6574  6574 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:26:36.066  6574  6574 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:26:37.381  6574  6574 D AndroidRuntime: Shutting down VM
+12-29 13:26:46.340  6597  6597 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:26:46.343  6597  6597 I AndroidRuntime: Using default boot image
+12-29 13:26:46.343  6597  6597 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:26:46.443  6597  6597 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:26:47.690  6597  6597 D AndroidRuntime: Shutting down VM
+12-29 13:26:56.652  6616  6616 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:26:56.655  6616  6616 I AndroidRuntime: Using default boot image
+12-29 13:26:56.655  6616  6616 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:26:56.751  6616  6616 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:26:58.024  6616  6616 D AndroidRuntime: Shutting down VM
+12-29 13:27:06.985  6635  6635 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:27:06.989  6635  6635 I AndroidRuntime: Using default boot image
+12-29 13:27:06.989  6635  6635 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:27:07.099  6635  6635 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:27:08.376  6635  6635 D AndroidRuntime: Shutting down VM
+12-29 13:27:17.358  6653  6653 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:27:17.362  6653  6653 I AndroidRuntime: Using default boot image
+12-29 13:27:17.362  6653  6653 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:27:17.466  6653  6653 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:27:18.836  6653  6653 D AndroidRuntime: Shutting down VM
+12-29 13:27:27.725  6680  6680 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:27:27.727  6680  6680 I AndroidRuntime: Using default boot image
+12-29 13:27:27.727  6680  6680 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:27:27.783  6680  6680 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:27:28.793  6680  6680 D AndroidRuntime: Shutting down VM
+12-29 13:27:29.860  6702  6702 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:27:29.862  6702  6702 I AndroidRuntime: Using default boot image
+12-29 13:27:29.862  6702  6702 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:27:29.919  6702  6702 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:27:30.931  6702  6702 D AndroidRuntime: Shutting down VM
+12-29 13:27:31.802  6720  6720 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 13:27:31.805  6720  6720 I AndroidRuntime: Using default boot image
+12-29 13:27:31.805  6720  6720 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:27:31.862  6720  6720 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:27:32.873  6720  6720 D AndroidRuntime: Shutting down VM
+
